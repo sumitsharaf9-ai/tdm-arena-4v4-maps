@@ -30,7 +30,11 @@ jobs:
       - name: Initialize & Sync Capacitor Android
         run: |
           if [ ! -f android/gradlew ]; then
+            mkdir -p /tmp/android_custom_main
+            cp -r android/app/src/main/* /tmp/android_custom_main/
+            rm -rf android
             npx cap add android
+            cp -r /tmp/android_custom_main/* android/app/src/main/
           fi
           npx cap sync android
 
