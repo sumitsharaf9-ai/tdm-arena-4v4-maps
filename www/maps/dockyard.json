@@ -1,0 +1,69 @@
+{
+  "id": "dockyard",
+  "title": "Cargo Dockyard",
+  "sizeTag": "MED-LG • 56×84",
+  "icon": "🚢",
+  "desc": "EXCLUSIVE: Dry-dock basin, container ramp choke, swing cranes & rail cargo carts",
+  "halfW": 28,
+  "halfL": 42,
+  "maxRange": 100,
+  "bg": "0x0d1524",
+  "fogDensity": 0.009,
+  "blueZ": 37,
+  "redZ": -37,
+  "blueY": 2.4,
+  "redY": 2.4,
+  "airdrop": { "x": 0, "y": 0.0, "z": 0 },
+  "layout": "asymmetric_drydock",
+  "tiers": [
+    { "name": "Sunken Dry-Dock Pit", "y": 0.0 },
+    { "name": "Main Harbor Pier & Container Yard", "y": 2.4 },
+    { "name": "West Upper Container Deck", "y": 5.4 }
+  ],
+  "exclusive": [
+    "swing_crane_bridges",
+    "rolling_cargo_carts",
+    "dry_dock_pit"
+  ],
+  "mechanics": {
+    "craneBridges": [
+      { "id": "crane_west", "side": "WEST", "pivotX": -9.5, "y": 2.45, "z": -10, "span": 19.0, "width": 3.2, "initialBridged": true, "retractAngle": 1.5708 },
+      { "id": "crane_east", "side": "EAST", "pivotX": 9.5, "y": 2.45, "z": 10, "span": 19.0, "width": 3.2, "initialBridged": true, "retractAngle": -1.5708 }
+    ],
+    "rollingCarts": [
+      { "id": "cart_pier", "axis": "z", "x": 17.5, "y": 2.4, "z": -12, "min": -16, "max": 16, "step": 14.0, "speed": 9.0, "w": 3.6, "h": 2.4, "d": 5.8 },
+      { "id": "cart_south", "axis": "x", "x": 6.0, "y": 2.4, "z": 29.0, "min": -14, "max": 14, "step": 12.0, "speed": 9.0, "w": 5.8, "h": 2.4, "d": 3.6 },
+      { "id": "cart_north", "axis": "x", "x": -6.0, "y": 2.4, "z": -29.0, "min": -14, "max": 14, "step": 12.0, "speed": 9.0, "w": 5.8, "h": 2.4, "d": 3.6 }
+    ],
+    "pitEscapeJumpPads": [
+      { "x": -4.5, "y": 0.0, "z": 14, "launchVy": 11.4, "pushX": -6.5, "pushZ": 0 },
+      { "x": -4.5, "y": 0.0, "z": -14, "launchVy": 11.4, "pushX": -6.5, "pushZ": 0 }
+    ]
+  },
+  "switches": [
+    {
+      "id": "switch_east",
+      "label": "EAST PIER CONTROL -> WEST CRANE",
+      "side": "EAST",
+      "x": 13.5,
+      "y": 2.4,
+      "z": -10.0,
+      "controlsBridgeId": "crane_west",
+      "targetSide": "WEST",
+      "activeSec": 0.35,
+      "cooldownSec": 10.0
+    },
+    {
+      "id": "switch_west",
+      "label": "WEST YARD CONTROL -> EAST CRANE",
+      "side": "WEST",
+      "x": -13.5,
+      "y": 2.4,
+      "z": 10.0,
+      "controlsBridgeId": "crane_east",
+      "targetSide": "EAST",
+      "activeSec": 0.35,
+      "cooldownSec": 10.0
+    }
+  ]
+}

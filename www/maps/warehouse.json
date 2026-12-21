@@ -1,0 +1,44 @@
+{
+  "id": "warehouse",
+  "title": "Classic Warehouse",
+  "sizeTag": "SMALL • 44×64",
+  "icon": "🏭",
+  "desc": "EXCLUSIVE: Forklift mezzanine, crouch tunnel, sky-grates, conveyors & offset lift",
+  "halfW": 22,
+  "halfL": 32,
+  "maxRange": 85,
+  "bg": "0x0f1623",
+  "fogDensity": 0.0115,
+  "blueZ": 28,
+  "redZ": -28,
+  "blueY": 0.8,
+  "redY": 0.8,
+  "airdrop": { "x": 0, "y": 0.0, "z": 0 },
+  "layout": "asymmetric_mezzanine_crouch_lane",
+  "tiers": [
+    { "name": "Sunken Split Cargo Lane", "y": 0.0 },
+    { "name": "Main Dock Floor & Crouch Tunnel", "y": 0.8, "tunnelClearanceM": 1.40 },
+    { "name": "West Forklift Mezzanine & Center Sky-Grates", "y": 3.8 }
+  ],
+  "exclusive": [
+    "breakable_center_grates",
+    "moving_conveyor_belts",
+    "offset_cycling_cargo_lift",
+    "crouch_only_pallet_tunnel"
+  ],
+  "mechanics": {
+    "crouchTunnel": { "xMin": 12.5, "xMax": 21.0, "zMin": -12, "zMax": 12, "floorY": 0.8, "ceilingMinY": 2.20, "clearance": 1.40 },
+    "conveyorBelts": [
+      { "id": "conv_west", "x": -4.6, "z": 0, "w": 2.8, "d": 28, "y": 0.08, "dirZ": -1, "speed": 4.2 },
+      { "id": "conv_east", "x": 4.6, "z": 0, "w": 2.8, "d": 28, "y": 0.08, "dirZ": 1, "speed": 4.2 }
+    ],
+    "cargoLift": { "id": "east_bay_lift", "x": 9.6, "z": 15.5, "w": 4.2, "d": 4.8, "baseY": 0.8, "topY": 3.8, "cycleSec": 8.0, "offsetFromCenter": true },
+    "breakableGrates": [
+      { "id": "grate_nw", "x": -2.5, "y": 3.8, "z": -2.25, "w": 4.8, "h": 0.28, "d": 4.3, "hp": 45, "respawnSec": 20 },
+      { "id": "grate_ne", "x": 2.5, "y": 3.8, "z": -2.25, "w": 4.8, "h": 0.28, "d": 4.3, "hp": 45, "respawnSec": 20 },
+      { "id": "grate_sw", "x": -2.5, "y": 3.8, "z": 2.25, "w": 4.8, "h": 0.28, "d": 4.3, "hp": 45, "respawnSec": 20 },
+      { "id": "grate_se", "x": 2.5, "y": 3.8, "z": 2.25, "w": 4.8, "h": 0.28, "d": 4.3, "hp": 45, "respawnSec": 20 }
+    ]
+  },
+  "switches": []
+}

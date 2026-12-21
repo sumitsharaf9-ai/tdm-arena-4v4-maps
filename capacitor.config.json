@@ -1,0 +1,12 @@
+{
+  "appId": "com.tdmarena.game",
+  "appName": "TDM Arena 4v4",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

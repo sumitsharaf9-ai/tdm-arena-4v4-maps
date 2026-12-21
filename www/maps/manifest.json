@@ -1,0 +1,15 @@
+{
+  "version": 3,
+  "coordConvention": {
+    "north": "-Z (RED spawn)",
+    "south": "+Z (BLUE spawn)",
+    "west": "-X",
+    "east": "+X"
+  },
+  "maps": [
+    "warehouse",
+    "cyberlab",
+    "dockyard",
+    "canyon"
+  ]
+}

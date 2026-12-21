@@ -1,0 +1,70 @@
+{
+  "id": "cyberlab",
+  "title": "Neon Cyber Lab",
+  "sizeTag": "MEDIUM • 52×76",
+  "icon": "🧬",
+  "desc": "EXCLUSIVE: EMP reactor core, opposite-wired laser bridges & balcony jump pads",
+  "halfW": 26,
+  "halfL": 38,
+  "maxRange": 95,
+  "bg": "0x06101f",
+  "fogDensity": 0.010,
+  "blueZ": 33,
+  "redZ": -33,
+  "blueY": 2.0,
+  "redY": 2.0,
+  "airdrop": { "x": 0, "y": 2.2, "z": 4.2 },
+  "layout": "ring_bridge_reactor",
+  "tiers": [
+    { "name": "Lower Server Trench & Coolant Ring", "y": 0.0 },
+    { "name": "Outer Flanking Decks & Stepped Spawns", "y": 2.0 },
+    { "name": "Central Reactor Island", "y": 2.2 },
+    { "name": "Upper Server Balconies", "y": 4.4 }
+  ],
+  "exclusive": [
+    "emp_blackout_core",
+    "cross_wired_laser_bridges",
+    "pneumatic_jump_pads"
+  ],
+  "mechanics": {
+    "empCore": { "x": 0, "y": 2.2, "z": 0, "hp": 100, "blackoutSec": 14, "repairCooldownSec": 24 },
+    "laserBridges": [
+      { "id": "bridge_west", "side": "WEST", "x": -12.25, "y": 2.05, "z": 0, "w": 11.5, "h": 0.3, "d": 4.6, "initialActive": true },
+      { "id": "bridge_east", "side": "EAST", "x": 12.25, "y": 2.05, "z": 0, "w": 11.5, "h": 0.3, "d": 4.6, "initialActive": true }
+    ],
+    "jumpPads": [
+      { "x": -22.0, "y": 2.0, "z": 16.5, "launchVy": 11.6, "pushX": 0, "pushZ": -8.5 },
+      { "x": -22.0, "y": 2.0, "z": -16.5, "launchVy": 11.6, "pushX": 0, "pushZ": 8.5 },
+      { "x": 22.0, "y": 2.0, "z": 16.5, "launchVy": 11.6, "pushX": 0, "pushZ": -8.5 },
+      { "x": 22.0, "y": 2.0, "z": -16.5, "launchVy": 11.6, "pushX": 0, "pushZ": 8.5 },
+      { "x": -14.0, "y": 0.0, "z": 0, "launchVy": 11.5, "pushX": -6.0, "pushZ": 0 },
+      { "x": 14.0, "y": 0.0, "z": 0, "launchVy": 11.5, "pushX": 6.0, "pushZ": 0 }
+    ]
+  },
+  "switches": [
+    {
+      "id": "switch_east",
+      "label": "EAST TERMINAL -> WEST BRIDGE",
+      "side": "EAST",
+      "x": 21.5,
+      "y": 2.0,
+      "z": -12.5,
+      "controlsBridgeId": "bridge_west",
+      "targetSide": "WEST",
+      "activeSec": 0.35,
+      "cooldownSec": 12.0
+    },
+    {
+      "id": "switch_west",
+      "label": "WEST TERMINAL -> EAST BRIDGE",
+      "side": "WEST",
+      "x": -21.5,
+      "y": 2.0,
+      "z": 12.5,
+      "controlsBridgeId": "bridge_east",
+      "targetSide": "EAST",
+      "activeSec": 0.35,
+      "cooldownSec": 12.0
+    }
+  ]
+}

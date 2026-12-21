@@ -1,0 +1,40 @@
+{
+  "id": "canyon",
+  "title": "Desert Canyon",
+  "sizeTag": "LARGE • 64×104",
+  "icon": "🏜️",
+  "desc": "EXCLUSIVE: Switchback sandstone terraces, collapsible rope bridges & steam vents",
+  "halfW": 32,
+  "halfL": 52,
+  "maxRange": 125,
+  "bg": "0x3b2416",
+  "fogDensity": 0.0052,
+  "blueZ": 46,
+  "redZ": -46,
+  "blueY": 2.2,
+  "redY": 2.2,
+  "airdrop": { "x": 0, "y": 0.45, "z": 0 },
+  "layout": "switchback_terraced_valley",
+  "tiers": [
+    { "name": "Sunken Oasis Riverbed Gorge", "y": 0.0 },
+    { "name": "Switchback Mid Terraces & Spawn Forts", "y": 2.2 },
+    { "name": "Elevated Canyon Rim Paths & Rope Bridges", "y": 4.4 }
+  ],
+  "exclusive": [
+    "collapsible_rope_bridges",
+    "geothermal_steam_vents"
+  ],
+  "mechanics": {
+    "ropeBridges": [
+      { "id": "rope_north", "x": 0, "y": 4.4, "z": -16, "w": 21.0, "h": 0.32, "d": 4.4, "hp": 75, "respawnSec": 18 },
+      { "id": "rope_south", "x": 0, "y": 4.4, "z": 16, "w": 21.0, "h": 0.32, "d": 4.4, "hp": 75, "respawnSec": 18 }
+    ],
+    "steamVents": [
+      { "id": "vent_sw", "x": -6.5, "y": 0.0, "z": 10.0, "radius": 2.6, "coolSec": 4.0, "warnSec": 1.8, "ventSec": 2.2, "dmg": 14, "knockVy": 8.6, "phaseOffset": 0.0 },
+      { "id": "vent_ne", "x": 6.5, "y": 0.0, "z": -10.0, "radius": 2.6, "coolSec": 4.0, "warnSec": 1.8, "ventSec": 2.2, "dmg": 14, "knockVy": 8.6, "phaseOffset": 2.0 },
+      { "id": "vent_nw", "x": -6.5, "y": 0.0, "z": -10.0, "radius": 2.6, "coolSec": 4.0, "warnSec": 1.8, "ventSec": 2.2, "dmg": 14, "knockVy": 8.6, "phaseOffset": 4.0 },
+      { "id": "vent_se", "x": 6.5, "y": 0.0, "z": 10.0, "radius": 2.6, "coolSec": 4.0, "warnSec": 1.8, "ventSec": 2.2, "dmg": 14, "knockVy": 8.6, "phaseOffset": 6.0 }
+    ]
+  },
+  "switches": []
+}
