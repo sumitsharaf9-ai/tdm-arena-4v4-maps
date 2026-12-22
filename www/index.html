@@ -347,9 +347,10 @@
   .selected-hud-btn { outline: 3px solid #facc15 !important; box-shadow: 0 0 18px rgba(250, 204, 21, 0.9) !important; }
 
   /* ==================== IN-GAME HUD ==================== */
-  #lowHpVignette, #hitFlashOverlay, #scopeOverlay { position: fixed; inset: 0; pointer-events: none; }
+  #lowHpVignette, #hitFlashOverlay, #killEdgeFlash, #scopeOverlay { position: fixed; inset: 0; pointer-events: none; }
   #lowHpVignette { z-index: 7; opacity: 0; background: radial-gradient(circle at center, transparent 48%, rgba(220, 38, 38, 0.72) 100%); transition: opacity 0.2s; }
   #hitFlashOverlay { z-index: 8; opacity: 0; background: radial-gradient(circle at center, transparent 55%, rgba(239, 68, 68, 0.55) 100%); transition: opacity 0.14s; }
+  #killEdgeFlash { z-index: 8; opacity: 0; background: radial-gradient(circle at center, transparent 62%, rgba(250, 204, 21, 0.28) 90%, rgba(56, 189, 248, 0.36) 100%); transition: opacity 0.16s; }
   #scopeOverlay { z-index: 9; display: flex; align-items: center; justify-content: center; }
   #scopeOverlay.mode-sniper {
     background: radial-gradient(circle closest-side at center, rgba(56, 189, 248, 0.04) 0%, transparent 66%, rgba(2, 6, 23, 0.96) 74%);
@@ -426,12 +427,12 @@
   .hud-pill { border-radius: 8px; }
   .hud-btn.active { background: rgba(56, 189, 248, 0.45); border-color: #38bdf8; }
 
-  #settingsBtn { width: 38px; height: 38px; right: 112px; top: 10px; z-index: 35; background: rgba(15, 23, 42, 0.65); font-size: 16px; }
-  #radarBox { width: 96px; height: 96px; right: 10px; top: 10px; z-index: 25; padding: 0; overflow: hidden; border-radius: 10px; background: rgba(9, 14, 24, 0.72); border: 1.5px solid rgba(255,255,255,0.34); }
+  #settingsBtn { width: 38px; height: 38px; right: 112px; top: 10px; z-index: 35; background: rgba(15, 23, 42, 0.72); font-size: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.45); }
+  #radarBox { width: 96px; height: 96px; right: 10px; top: 10px; z-index: 25; padding: 0; overflow: hidden; border-radius: 10px; background: rgba(9, 14, 24, 0.84); border: 1.5px solid rgba(56, 189, 248, 0.45); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 0 12px rgba(56, 189, 248, 0.14); }
   #radarCanvas { width: 100%; height: 100%; display: block; pointer-events: none; }
 
-  #btnFireR  { width: 78px; height: 78px; right: 54px; bottom: 86px; border-width: 2px; border-color: rgba(255,255,255,0.65); }
-  #btnFireL  { width: 58px; height: 58px; left: 18px; top: 132px; border-width: 2px; border-color: rgba(255,255,255,0.55); }
+  #btnFireR  { width: 78px; height: 78px; right: 54px; bottom: 86px; border-width: 2px; border-color: rgba(255,255,255,0.68); box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+  #btnFireL  { width: 58px; height: 58px; left: 18px; top: 132px; border-width: 2px; border-color: rgba(255,255,255,0.58); box-shadow: 0 4px 14px rgba(0,0,0,0.38); }
   #btnScope  { width: 52px; height: 52px; right: 16px; bottom: 168px; }
   #btnEye    { width: 44px; height: 44px; right: 142px; bottom: 168px; border-color: rgba(56, 189, 248, 0.72); }
   #btnJump   { width: 48px; height: 48px; right: 16px; bottom: 108px; }
@@ -445,16 +446,18 @@
   .badge-count { position: absolute; bottom: 2px; right: 5px; font-size: 10px; font-weight: 900; color: #facc15; }
 
   #btnFireMode { width: 64px; height: 22px; left: calc(50% - 156px); bottom: 68px; font-size: 9px; font-weight: 900; letter-spacing: 0.6px; }
-  #btnGun1 { width: 118px; height: 44px; left: calc(50% - 156px); bottom: 20px; flex-direction: row; justify-content: space-between; padding: 0 7px; }
-  #btnGun2 { width: 118px; height: 44px; left: calc(50% - 34px); bottom: 20px; flex-direction: row; justify-content: space-between; padding: 0 7px; }
-  #btnGun3 { width: 72px; height: 44px; left: calc(50% + 88px); bottom: 20px; flex-direction: column; justify-content: center; padding: 0 5px; }
-  .gun-card-active { background: rgba(255, 255, 255, 0.22) !important; border-color: #fff !important; }
+  #btnGun1 { width: 118px; height: 44px; left: calc(50% - 156px); bottom: 20px; flex-direction: row; justify-content: space-between; padding: 0 7px 3px; background: linear-gradient(160deg, rgba(15, 23, 42, 0.72), rgba(9, 14, 24, 0.78)); overflow: hidden; }
+  #btnGun2 { width: 118px; height: 44px; left: calc(50% - 34px); bottom: 20px; flex-direction: row; justify-content: space-between; padding: 0 7px 3px; background: linear-gradient(160deg, rgba(15, 23, 42, 0.72), rgba(9, 14, 24, 0.78)); overflow: hidden; }
+  #btnGun3 { width: 72px; height: 44px; left: calc(50% + 88px); bottom: 20px; flex-direction: column; justify-content: center; padding: 0 5px 3px; background: linear-gradient(160deg, rgba(15, 23, 42, 0.72), rgba(9, 14, 24, 0.78)); overflow: hidden; }
+  .gun-card-active { background: linear-gradient(160deg, rgba(56, 189, 248, 0.25), rgba(15, 23, 42, 0.85)) !important; border-color: #facc15 !important; box-shadow: 0 0 14px rgba(250, 204, 21, 0.28); }
   .gun-card-info { display: flex; flex-direction: column; align-items: flex-start; }
-  .gun-card-name { font-size: 10px; font-weight: 900; color: #facc15; }
+  .gun-card-name { font-size: 10px; font-weight: 900; color: #facc15; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
   .gun-card-ammo { font-size: 10px; font-weight: 800; color: #fff; }
   .gun-card-ammo span { color: #94a3b8; font-size: 9px; }
+  .gun-ammo-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; background: rgba(255,255,255,0.14); pointer-events: none; }
+  .gun-ammo-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); transition: width 0.1s ease; }
 
-  #hpBarWrap { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); width: 268px; height: 7px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.35); border-radius: 4px; overflow: hidden; z-index: 15; }
+  #hpBarWrap { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); width: 268px; height: 7px; background: rgba(15, 23, 42, 0.76); border: 1px solid rgba(255,255,255,0.38); border-radius: 4px; overflow: hidden; z-index: 15; box-shadow: 0 2px 10px rgba(0,0,0,0.5); }
   #hpBar { width: 100%; height: 100%; background: #f8fafc; transition: width 0.12s, background 0.15s; }
 
   #btnThrow { width: 48px; height: 46px; left: calc(50% + 166px); bottom: 20px; }
@@ -474,6 +477,7 @@
 <!-- SCREEN EFFECTS -->
 <div id="lowHpVignette"></div>
 <div id="hitFlashOverlay"></div>
+<div id="killEdgeFlash"></div>
 <div id="flashbangOverlay"></div>
 <div id="scopeOverlay" class="hidden"></div>
 
@@ -1326,17 +1330,90 @@ window.addEventListener('load', () => {
   // Sleek Lobby Showcase Podium (visible only on main menu)
   const lobbyPodium = new THREE.Group();
   lobbyPodium.position.set(0, 0.02, 14);
-  const podBase = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.34, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.85 }));
-  const podTrim = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.032, 8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
-  podTrim.rotation.x = Math.PI / 2; podTrim.position.y = 0.04;
-  const podInner = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.76, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
-  podInner.rotation.x = -Math.PI / 2; podInner.position.y = 0.045;
-  lobbyPodium.add(podBase, podTrim, podInner);
+  const podBase = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.42, 0.09, 28), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.28, metalness: 0.88 }));
+  const podTrim = new THREE.Mesh(new THREE.TorusGeometry(1.20, 0.035, 8, 36), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 }));
+  podTrim.rotation.x = Math.PI / 2; podTrim.position.y = 0.045;
+  const podInner = new THREE.Mesh(new THREE.RingGeometry(0.66, 0.78, 28), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+  podInner.rotation.x = -Math.PI / 2; podInner.position.y = 0.05;
+  const podHalo = new THREE.Mesh(new THREE.RingGeometry(1.26, 2.05, 32), new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  podHalo.rotation.x = -Math.PI / 2; podHalo.position.y = 0.02;
+  lobbyPodium.add(podBase, podTrim, podInner, podHalo);
   scene.add(lobbyPodium);
 
   const dynamicMuzzleLight = new THREE.PointLight(0xffb703, 0, 12, 2); scene.add(dynamicMuzzleLight); let muzzleLightTimer = 0;
   const dynamicBlastLight = new THREE.PointLight(0xff5400, 0, 26, 1.5); scene.add(dynamicBlastLight); let blastLightTimer = 0;
   const landmarkAccentLight = new THREE.PointLight(0x38bdf8, 1.6, 28, 1.7); scene.add(landmarkAccentLight);
+
+  // Single-draw-call Atmospheric Weather Particle Pool (Snow for Dockyard, Wind-blown Sand for Canyon)
+  const WEATHER_COUNT = 220;
+  const weatherPositions = new Float32Array(WEATHER_COUNT * 3);
+  const weatherVel = new Float32Array(WEATHER_COUNT * 3);
+  const weatherGeo = new THREE.BufferGeometry();
+  weatherGeo.setAttribute('position', new THREE.BufferAttribute(weatherPositions, 3));
+  const weatherMat = new THREE.PointsMaterial({ color: 0xf0f9ff, size: 0.24, transparent: true, opacity: 0.8, depthWrite: false });
+  const weatherParticles = new THREE.Points(weatherGeo, weatherMat);
+  weatherParticles.frustumCulled = false;
+  weatherParticles.visible = false;
+  scene.add(weatherParticles);
+  let weatherMode = 'none';
+  function configureWeatherForMap(mapId) {
+    if (mapId === 'dockyard') {
+      weatherMode = 'snow';
+      weatherParticles.visible = true;
+      weatherMat.color.setHex(0xf1f5f9);
+      weatherMat.size = 0.26;
+      weatherMat.opacity = 0.84;
+      for (let i = 0; i < WEATHER_COUNT; i++) {
+        weatherPositions[i * 3] = (Math.random() - 0.5) * 64;
+        weatherPositions[i * 3 + 1] = 0.5 + Math.random() * 14.5;
+        weatherPositions[i * 3 + 2] = (Math.random() - 0.5) * 92;
+        weatherVel[i * 3] = (Math.random() - 0.5) * 0.9;
+        weatherVel[i * 3 + 1] = -(1.5 + Math.random() * 1.4);
+        weatherVel[i * 3 + 2] = (Math.random() - 0.5) * 0.9;
+      }
+      weatherGeo.attributes.position.needsUpdate = true;
+    } else if (mapId === 'canyon') {
+      weatherMode = 'sand';
+      weatherParticles.visible = true;
+      weatherMat.color.setHex(0xfde68a);
+      weatherMat.size = 0.22;
+      weatherMat.opacity = 0.52;
+      for (let i = 0; i < WEATHER_COUNT; i++) {
+        weatherPositions[i * 3] = (Math.random() - 0.5) * 68;
+        weatherPositions[i * 3 + 1] = 0.25 + Math.random() * 8.5;
+        weatherPositions[i * 3 + 2] = (Math.random() - 0.5) * 108;
+        weatherVel[i * 3] = 4.2 + Math.random() * 3.4;
+        weatherVel[i * 3 + 1] = (Math.random() - 0.5) * 0.35;
+        weatherVel[i * 3 + 2] = 1.6 + Math.random() * 1.8;
+      }
+      weatherGeo.attributes.position.needsUpdate = true;
+    } else {
+      weatherMode = 'none';
+      weatherParticles.visible = false;
+    }
+  }
+  function updateWeatherParticles(dt) {
+    if (!weatherParticles.visible || weatherMode === 'none') return;
+    const isSnow = weatherMode === 'snow';
+    const hx = isSnow ? 32 : 34, hz = isSnow ? 46 : 54, maxY = isSnow ? 15.0 : 8.8;
+    for (let i = 0; i < WEATHER_COUNT; i++) {
+      const idx = i * 3;
+      weatherPositions[idx] += weatherVel[idx] * dt;
+      weatherPositions[idx + 1] += weatherVel[idx + 1] * dt;
+      weatherPositions[idx + 2] += weatherVel[idx + 2] * dt;
+      if (isSnow) {
+        if (weatherPositions[idx + 1] < 0.05) weatherPositions[idx + 1] = maxY;
+        if (weatherPositions[idx] > hx) weatherPositions[idx] = -hx; else if (weatherPositions[idx] < -hx) weatherPositions[idx] = hx;
+        if (weatherPositions[idx + 2] > hz) weatherPositions[idx + 2] = -hz; else if (weatherPositions[idx + 2] < -hz) weatherPositions[idx + 2] = hz;
+      } else {
+        if (weatherPositions[idx] > hx) weatherPositions[idx] = -hx;
+        if (weatherPositions[idx + 2] > hz) weatherPositions[idx + 2] = -hz;
+        if (weatherPositions[idx + 1] < 0.15) weatherPositions[idx + 1] = maxY - 0.4;
+        else if (weatherPositions[idx + 1] > maxY) weatherPositions[idx + 1] = 0.25;
+      }
+    }
+    weatherGeo.attributes.position.needsUpdate = true;
+  }
   const shaderUniforms = { uTime: { value: 0 } };
 
   const canyonSkyDome = new THREE.Mesh(
@@ -1393,8 +1470,8 @@ window.addEventListener('load', () => {
       { url: './models/props/barrels.glb', x: 19.6, y: 0.8, z: -20.5, scale: 3.6, rotY: -0.7 },
       { url: './models/props/barrels_rail.glb', x: -10.5, y: 0.8, z: -20.5, scale: 3.4, rotY: 0.2 },
       { url: './models/props/barrels_rail.glb', x: 10.5, y: 0.8, z: 20.5, scale: 3.4, rotY: 2.8 },
-      { url: './models/props/pipe_straight.glb', x: -20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0 },
-      { url: './models/props/pipe_straight.glb', x: 20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0 },
+      { url: './models/props/pipe_straight.glb', x: -20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0, noCollider: true },
+      { url: './models/props/pipe_straight.glb', x: 20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0, noCollider: true },
       { url: './models/props/pipe_ringSupport.glb', x: -20.2, y: 0.8, z: -12.0, scale: 3.2, rotY: 0.0 },
       { url: './models/props/pipe_ringSupport.glb', x: 20.2, y: 0.8, z: 12.0, scale: 3.2, rotY: 0.0 },
       { url: './models/props/pipe_corner.glb', x: -19.8, y: 0.8, z: -23.5, scale: 3.4, rotY: 1.57 },
@@ -1406,24 +1483,24 @@ window.addEventListener('load', () => {
       { url: './models/weapons/crate-small.glb', x: 19.5, y: 0.8, z: -15.0, scale: 2.2, rotY: 1.1 }
     ],
     cyberlab: [
-      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: -23.2, scale: 3.6, rotY: 0.0 },
-      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: 23.2, scale: 3.6, rotY: 3.14 },
-      { url: './models/props/machine_generator.glb', x: -23.0, y: 4.4, z: -15.5, scale: 2.8, rotY: 0.5 },
-      { url: './models/props/machine_generator.glb', x: 23.0, y: 4.4, z: 15.5, scale: 2.8, rotY: -2.6 },
+      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: -23.2, scale: 3.6, rotY: 0.0, noCollider: true },
+      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: 23.2, scale: 3.6, rotY: 3.14, noCollider: true },
+      { url: './models/props/machine_generator.glb', x: -23.0, y: 2.0, z: -15.5, scale: 2.8, rotY: 0.5 },
+      { url: './models/props/machine_generator.glb', x: 23.0, y: 2.0, z: 15.5, scale: 2.8, rotY: -2.6 },
       { url: './models/props/machine_wireless.glb', x: -22.8, y: 4.4, z: -6.5, scale: 2.6, rotY: 1.57 },
       { url: './models/props/machine_wireless.glb', x: 22.8, y: 4.4, z: 6.5, scale: 2.6, rotY: -1.57 },
-      { url: './models/props/desk_computerScreen.glb', x: -22.5, y: 4.4, z: 14.0, scale: 3.0, rotY: 1.57 },
-      { url: './models/props/desk_computer.glb', x: 22.5, y: 4.4, z: -14.0, scale: 3.0, rotY: -1.57 },
-      { url: './models/props/desk_chair.glb', x: -21.2, y: 4.4, z: 14.0, scale: 3.0, rotY: -1.57 },
-      { url: './models/props/desk_chair.glb', x: 21.2, y: 4.4, z: -14.0, scale: 3.0, rotY: 1.57 },
+      { url: './models/props/desk_computerScreen.glb', x: -22.5, y: 2.0, z: 14.0, scale: 3.0, rotY: 1.57 },
+      { url: './models/props/desk_computer.glb', x: 22.5, y: 2.0, z: -14.0, scale: 3.0, rotY: -1.57 },
+      { url: './models/props/desk_chair.glb', x: -21.2, y: 2.0, z: 14.0, scale: 3.0, rotY: -1.57 },
+      { url: './models/props/desk_chair.glb', x: 21.2, y: 2.0, z: -14.0, scale: 3.0, rotY: 1.57 },
       { url: './models/props/turret_single.glb', x: -13.5, y: 2.0, z: -27.5, scale: 2.6, rotY: 0.0 },
       { url: './models/props/turret_single.glb', x: 13.5, y: 2.0, z: 27.5, scale: 2.6, rotY: 3.14 },
       { url: './models/props/turret_double.glb', x: -21.5, y: 2.0, z: -26.0, scale: 2.8, rotY: 0.45 },
       { url: './models/props/turret_double.glb', x: 21.5, y: 2.0, z: 26.0, scale: 2.8, rotY: -2.69 }
     ],
     dockyard: [
-      { url: './models/props/craft_cargoA.glb', x: -34.5, y: -0.3, z: -16.0, scale: 4.5, rotY: 0.15 },
-      { url: './models/props/craft_cargoA.glb', x: 34.5, y: -0.3, z: 16.0, scale: 4.5, rotY: 3.0 },
+      { url: './models/props/craft_cargoA.glb', x: -34.5, y: -0.3, z: -16.0, scale: 4.5, rotY: 0.15, noCollider: true },
+      { url: './models/props/craft_cargoA.glb', x: 34.5, y: -0.3, z: 16.0, scale: 4.5, rotY: 3.0, noCollider: true },
       { url: './models/props/craft_cargoA.glb', x: 24.0, y: 2.4, z: 24.5, scale: 2.2, rotY: 2.7 },
       { url: './models/props/monorail_trainCargo.glb', x: -25.0, y: 2.4, z: -25.5, scale: 3.0, rotY: 0.0 },
       { url: './models/props/monorail_trainCargo.glb', x: 25.0, y: 2.4, z: 25.5, scale: 3.0, rotY: 3.14 },
@@ -1445,19 +1522,19 @@ window.addEventListener('load', () => {
       { url: './models/props/rock_largeC.glb', x: 29.2, y: 4.4, z: -12.0, scale: 4.0, rotY: -0.8 },
       { url: './models/props/cliff_large_rock.glb', x: -29.0, y: 4.4, z: 0.0, scale: 4.6, rotY: 1.57 },
       { url: './models/props/cliff_large_rock.glb', x: 29.0, y: 4.4, z: 0.0, scale: 4.6, rotY: -1.57 },
-      { url: './models/props/rock_crystalsLargeA.glb', x: -12.5, y: 0.0, z: 0.0, scale: 3.4, rotY: 0.7 },
-      { url: './models/props/rock_crystalsLargeA.glb', x: 12.5, y: 0.0, z: 0.0, scale: 3.4, rotY: -1.1 },
+      { url: './models/props/rock_crystalsLargeA.glb', x: -12.5, y: 2.2, z: 0.0, scale: 3.4, rotY: 0.7 },
+      { url: './models/props/rock_crystalsLargeA.glb', x: 12.5, y: 2.2, z: 0.0, scale: 3.4, rotY: -1.1 },
       { url: './models/props/rock_crystals.glb', x: -7.2, y: 0.0, z: -14.0, scale: 3.0, rotY: 0.3 },
       { url: './models/props/rock_crystals.glb', x: 7.2, y: 0.0, z: 14.0, scale: 3.0, rotY: 2.4 },
-      { url: './models/props/tree_palm.glb', x: -28.0, y: 4.4, z: 18.0, scale: 3.2, rotY: 0.3 },
-      { url: './models/props/tree_palm.glb', x: 28.0, y: 4.4, z: -18.0, scale: 3.2, rotY: 1.9 },
-      { url: './models/props/tree_palmShort.glb', x: -25.0, y: 4.4, z: -14.0, scale: 3.0, rotY: 1.1 },
-      { url: './models/props/tree_palmShort.glb', x: 25.0, y: 4.4, z: 14.0, scale: 3.0, rotY: 2.6 },
-      { url: './models/props/cactus_tall.glb', x: -18.0, y: 2.2, z: -31.0, scale: 3.4, rotY: 0.5 },
-      { url: './models/props/cactus_tall.glb', x: 18.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 2.2 },
-      { url: './models/props/cactus_short.glb', x: -13.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 1.2 },
-      { url: './models/props/bones.glb', x: -6.2, y: 0.0, z: 24.0, scale: 2.6, rotY: 0.8 },
-      { url: './models/props/crater.glb', x: 6.2, y: 0.0, z: -24.0, scale: 3.2, rotY: 0.2 }
+      { url: './models/props/tree_palm.glb', x: -28.0, y: 4.4, z: 18.0, scale: 3.2, rotY: 0.3, colRadius: 0.45 },
+      { url: './models/props/tree_palm.glb', x: 28.0, y: 4.4, z: -18.0, scale: 3.2, rotY: 1.9, colRadius: 0.45 },
+      { url: './models/props/tree_palmShort.glb', x: -25.0, y: 4.4, z: -14.0, scale: 3.0, rotY: 1.1, colRadius: 0.45 },
+      { url: './models/props/tree_palmShort.glb', x: 25.0, y: 4.4, z: 14.0, scale: 3.0, rotY: 2.6, colRadius: 0.45 },
+      { url: './models/props/cactus_tall.glb', x: -18.0, y: 2.2, z: -31.0, scale: 3.4, rotY: 0.5, colRadius: 0.42 },
+      { url: './models/props/cactus_tall.glb', x: 18.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 2.2, colRadius: 0.42 },
+      { url: './models/props/cactus_short.glb', x: -13.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 1.2, colRadius: 0.42 },
+      { url: './models/props/bones.glb', x: -6.2, y: 0.0, z: 24.0, scale: 2.6, rotY: 0.8, noCollider: true },
+      { url: './models/props/crater.glb', x: 6.2, y: 0.0, z: -24.0, scale: 3.2, rotY: 0.2, noCollider: true }
     ]
   };
   const EXTRA_MAP_GLB_URLS = [
@@ -1556,15 +1633,38 @@ window.addEventListener('load', () => {
     return wrap;
   }
 
+  let mapGlbPropsSpawned = false;
   function spawnMapGltfProps(mapId) {
+    if (mapGlbPropsSpawned) return;
     const list = MAP_GLB_PROPS[mapId] || [];
+    let anyLoaded = false;
     list.forEach(p => {
-      const inst = createGlbPropInstance(p.url, p.scale || 1.0);
+      const s = p.scale || 1.0;
+      const inst = createGlbPropInstance(p.url, s);
       if (!inst) return;
+      anyLoaded = true;
       inst.position.set(p.x, p.y, p.z);
       inst.rotation.y = p.rotY || 0;
       arenaGroup.add(inst);
+
+      if (!p.noCollider) {
+        const bnd = glbBounds.get(p.url);
+        if (bnd) {
+          const rotY = p.rotY || 0;
+          const ox = bnd.center.x * s, oz = bnd.center.z * s;
+          const cR = Math.cos(rotY), sR = Math.sin(rotY);
+          const wx = p.x + ox * cR + oz * sR;
+          const wz = p.z - ox * sR + oz * cR;
+          const w = p.colRadius ? p.colRadius * 2 : Math.max(0.55, bnd.size.x * s * 0.86);
+          const h = Math.max(0.65, bnd.size.y * s * 0.94);
+          const d = p.colRadius ? p.colRadius * 2 : Math.max(0.55, bnd.size.z * s * 0.86);
+          const cy = p.y + h * 0.5;
+          const hitMesh = addSolidHitBox(w, h, d, wx, cy, wz, rotY);
+          colliders.push(makeObbCollider(wx, wz, w, d, p.y, p.y + h, rotY, { hitMesh, isGlbProp: true }));
+        }
+      }
     });
+    if (anyLoaded) mapGlbPropsSpawned = true;
   }
 
   // ==================== 64x64 HD PIXEL-ART TEXTURES (NearestFilter) ====================
@@ -1893,12 +1993,75 @@ window.addEventListener('load', () => {
     }), 1, 1);
   }
 
+  function createSandFloorMaps() {
+    const cDiff = pxCanvas((ctx, s) => {
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          const wave = Math.sin(x * 0.24 + y * 0.15 + Math.sin(y * 0.12) * 1.4);
+          const grain = (x * 67 + y * 113 + x * y * 5) % 29;
+          ctx.fillStyle = wave > 0.35 ? '#e0a96d' : (wave < -0.32 ? '#ad6b38' : '#c9884f');
+          ctx.fillRect(x, y, 1, 1);
+          if (grain === 0) { ctx.fillStyle = '#8b4e24'; ctx.fillRect(x, y, 1, 1); }
+          else if (grain === 28) { ctx.fillStyle = '#f3cca0'; ctx.fillRect(x, y, 1, 1); }
+        }
+      }
+    });
+    const cBump = pxCanvas((ctx, s) => {
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          const w = Math.sin(x * 0.24 + y * 0.15 + Math.sin(y * 0.12) * 1.4);
+          const v = Math.max(40, Math.min(245, Math.round(140 + w * 72 + ((x * 37 + y * 71) % 13) - 6)));
+          ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    });
+    const mapTex = makePixelTex(cDiff, 10, 14);
+    const roughTex = makePixelTex(cBump, 10, 14, true);
+    mapTex.userData = { bumpSrc: roughTex, bumpScale: 0.048 };
+    return { map: mapTex, roughnessMap: roughTex };
+  }
+
+  function createSnowFloorMaps(withPierPlates = false) {
+    const cDiff = pxCanvas((ctx, s) => {
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          const drift = Math.sin(x * 0.19 - y * 0.11 + Math.cos(x * 0.1) * 1.2);
+          const spark = (x * 89 + y * 137 + x * y * 3) % 41;
+          ctx.fillStyle = drift > 0.28 ? '#f8fbff' : (drift < -0.3 ? '#bdd7ee' : '#dcebf8');
+          ctx.fillRect(x, y, 1, 1);
+          if (spark === 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 1, 1); }
+        }
+      }
+      if (withPierPlates) {
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.36)'; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s);
+        ctx.fillRect(0, 31, s, 1); ctx.fillRect(31, 0, 1, s);
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.45)'; ctx.fillRect(3, 3, 2, 2); ctx.fillRect(33, 33, 2, 2);
+      }
+    });
+    const cBump = pxCanvas((ctx, s) => {
+      for (let y = 0; y < s; y++) {
+        for (let x = 0; x < s; x++) {
+          const d = Math.sin(x * 0.19 - y * 0.11 + Math.cos(x * 0.1) * 1.2);
+          const v = Math.max(85, Math.min(248, Math.round(168 + d * 55)));
+          ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      if (withPierPlates) { ctx.fillStyle = '#4a4a4a'; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s); }
+    });
+    const mapTex = makePixelTex(cDiff, 10, 14);
+    const roughTex = makePixelTex(cBump, 10, 14, true);
+    mapTex.userData = { bumpSrc: roughTex, bumpScale: 0.042 };
+    return { map: mapTex, roughnessMap: roughTex };
+  }
+
   const floorConcrete = createConcreteFloorMaps('#555d69', '#343b45');
   const floorWarehouseBlue = createConcreteFloorMaps('#26457a', '#172554', '#60a5fa');
   const floorWarehouseRed = createConcreteFloorMaps('#7a262c', '#450a0a', '#f87171');
   const floorCyber = createConcreteFloorMaps('#172136', '#0e7490', '#22d3ee');
   const floorPier = createConcreteFloorMaps('#656f7b', '#3f4752', '#eab308');
-  const floorSand = createConcreteFloorMaps('#c58854', '#9c6031', '#e6b17a');
+  const floorSnow = createSnowFloorMaps(false);
+  const floorPierSnow = createSnowFloorMaps(true);
+  const floorSand = createSandFloorMaps();
 
   const wallIndustrial = createWallTexture('#3c4758', '#eab308', true);
   const wallCyber = createWallTexture('#172236', '#22d3ee', false);
@@ -2060,7 +2223,7 @@ window.addEventListener('load', () => {
   let conveyorBelts = [], cargoLift = null, empCore = null, empTimer = 0, empActive = false, laserBridges = [];
   let craneBridges = [], rollingCarts = [], ropeBridges = [], steamVents = [];
   const arenaGroup = new THREE.Group(), solidCoverGroup = new THREE.Group(), ultraOnlyGroup = new THREE.Group();
-  scene.add(arenaGroup, solidCoverGroup, ultraOnlyGroup);
+  scene.add(arenaGroup, ultraOnlyGroup);
 
   let mechBannerTimer = null;
   function showMechBanner(text, color = '#38bdf8') {
@@ -2081,6 +2244,7 @@ window.addEventListener('load', () => {
     if (rotY) m.rotation.y = rotY;
     m.userData.origY = y;
     solidCoverGroup.add(m);
+    m.updateMatrixWorld(true);
     return m;
   }
   function makeObbCollider(x, z, w, d, minY, topY, angle = 0, extra = {}) {
@@ -2089,6 +2253,8 @@ window.addEventListener('load', () => {
     }
     return { obb: true, cx: x, cz: z, halfW: w / 2, halfD: d / 2, angle, cosA: Math.cos(angle), sinA: Math.sin(angle), minY, topY, disabled: false, ...extra };
   }
+  const groundAoMat = new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.32, depthWrite: false });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.86, metalness: 0.04 });
   function addBox(w, h, d, x, y, z, color, isCollider = true, castShadow = true, receiveShadow = true, extraMat = {}, radarStyle = null, rotY = 0, colExtra = {}) {
     const matCfg = { color, roughness: 0.72, metalness: 0.16, ...extraMat };
     if (matCfg.map && !matCfg.bumpMap && matCfg.map.userData && matCfg.map.userData.bumpSrc) {
@@ -2101,6 +2267,13 @@ window.addEventListener('load', () => {
     mesh.position.set(x, y, z);
     if (rotY) mesh.rotation.y = rotY;
     mesh.castShadow = castShadow; mesh.receiveShadow = receiveShadow; arenaGroup.add(mesh);
+    if (isCollider && castShadow && h >= 1.0 && w <= 12 && d <= 12 && !colExtra.noAo && !colExtra.isMoving && !colExtra.isBridge) {
+      const ao = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.38, d + 0.38), groundAoMat);
+      ao.rotation.x = -Math.PI / 2;
+      if (rotY) ao.rotation.z = rotY;
+      ao.position.set(x, y - h * 0.5 + 0.014, z);
+      arenaGroup.add(ao);
+    }
     if (isCollider) {
       const hitMesh = addSolidHitBox(w, h, d, x, y, z, rotY);
       const col = makeObbCollider(x, z, w, d, y - h / 2, y + h / 2, rotY, { hitMesh, ...colExtra });
@@ -2112,7 +2285,7 @@ window.addEventListener('load', () => {
     }
     return mesh;
   }
-  function addShippingContainer(w, h, d, x, y, z, texKey, trimColor, radarHex) {
+  function addShippingContainer(w, h, d, x, y, z, texKey, trimColor, radarHex, snowCap = false) {
     const g = new THREE.Group(); g.position.set(x, y, z);
     const cTex = containerTextures[texKey] || containerTextures.blue;
     const body = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, h * 0.94, d * 0.96), new THREE.MeshStandardMaterial({
@@ -2125,7 +2298,17 @@ window.addEventListener('load', () => {
     const railMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.45, metalness: 0.62 });
     const tR = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), railMat); tR.position.y = h / 2 - 0.1;
     const bR = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, d), railMat); bR.position.y = -h / 2 + 0.1;
-    g.add(tR, bR); arenaGroup.add(g);
+    g.add(tR, bR);
+    const ao = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.44, d + 0.44), groundAoMat);
+    ao.rotation.x = -Math.PI / 2; ao.position.y = -h / 2 + 0.014; g.add(ao);
+    if (snowCap) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 0.16, d * 0.94), snowCapMat);
+      cap.position.y = h / 2 + 0.06; cap.receiveShadow = true;
+      const drift = new THREE.Mesh(new THREE.BoxGeometry(w * 0.56, 0.14, d * 0.68), snowCapMat);
+      drift.position.set(-w * 0.12, h / 2 + 0.14, d * 0.08); drift.receiveShadow = true;
+      g.add(cap, drift);
+    }
+    arenaGroup.add(g);
     const hitMesh = addSolidHitBox(w, h, d, x, y, z);
     const col = makeObbCollider(x, z, w, d, y - h / 2, y + h / 2, 0, { hitMesh });
     colliders.push(col);
@@ -2195,7 +2378,10 @@ window.addEventListener('load', () => {
     const warnRing = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.70, 18), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.68, side: THREE.DoubleSide }));
     warnRing.rotation.x = -Math.PI / 2; warnRing.position.y = 0.04;
     const sh = createContactShadowDisc(0.68, 0.48); sh.position.y = 0.02; g.add(warnRing, sh); arenaGroup.add(g);
-    explosiveBarrels.push({ x, y, z, mesh: g, hp: 45, destroyed: false, respawnTimer: 0 });
+    const hitMesh = addSolidHitBox(0.92, 1.32, 0.92, x, y + 0.66, z);
+    const colObj = makeObbCollider(x, z, 0.92, 0.92, y, y + 1.32, 0, { hitMesh });
+    colliders.push(colObj);
+    explosiveBarrels.push({ x, y, z, mesh: g, colObj, hitMesh, hp: 45, destroyed: false, respawnTimer: 0 });
     if (withOil) {
       const oil = new THREE.Mesh(new THREE.CircleGeometry(2.3, 18), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.12, metalness: 0.85 }));
       oil.rotation.x = -Math.PI / 2; oil.position.set(x + 0.8, y + 0.02, z + 0.6); arenaGroup.add(oil);
@@ -2388,9 +2574,10 @@ window.addEventListener('load', () => {
     bridgeSwitches = []; toggleableBridges = {}; cyberConduits = []; animatedTexList = [];
     conveyorBelts = []; cargoLift = null; empCore = null; empTimer = 0; laserBridges = [];
     craneBridges = []; rollingCarts = []; ropeBridges = []; steamVents = [];
-    cyberReactorRing = null;
+    cyberReactorRing = null; mapGlbPropsSpawned = false;
     applyEmpBlackoutVisual(false);
     applyMapAtmosphere(mapId);
+    configureWeatherForMap(mapId);
 
     const spec = MAP_SPECS[mapId]; canyonSkyDome.visible = mapId === 'canyon';
     scene.background = new THREE.Color(spec.bg); scene.fog = new THREE.FogExp2(spec.bg, spec.fogDensity);
@@ -2480,6 +2667,16 @@ window.addEventListener('load', () => {
 
       addBarrelAndOil(-9.2, 0.8, 14.0, false); addBarrelAndOil(15.5, 0.8, -16.5, false);
 
+      // Visual Polish: Overhead Industrial Steel Trusses & Suspended Warm Bay Lamp Halos
+      [-20, -6, 6, 20].forEach(tz => {
+        addBox(W + 1, 0.45, 0.55, 0, 9.6, tz, 0x1e293b, false, false, false, { metalness: 0.72, roughness: 0.36 });
+        [-10, 10].forEach(lx => {
+          addBox(2.8, 0.16, 0.65, lx, 9.25, tz, 0xfffbeb, false, false, false, { emissive: 0xfef08a, emissiveIntensity: 1.4 });
+          const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          halo.rotation.x = Math.PI / 2; halo.position.set(lx, 9.1, tz); ultraOnlyGroup.add(halo);
+        });
+      });
+
     } else if (mapId === 'cyberlab') {
       // LAYOUT: Ring-and-Bridge Reactor Arena — Lower Server Trench & Coolant Ring (y=0), Outer Flanking Decks & Stepped Spawns (y=2.0),
       // Central Reactor Island (y=2.2) with Destructible EMP Core, Upper Server Balconies (y=4.4) + Angled Jump Pads + Opposite-Side Laser Bridges.
@@ -2526,6 +2723,12 @@ window.addEventListener('load', () => {
       addWalkRamp(4.8, 5.2, 0, 11.5, 0.0, 0, 6.5, 2.2, 0xffffff, { map: cloneTexRepeat(cyberDeckTex, 2, 2) });
       cyberReactorRing = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.28, 12, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.88 }));
       cyberReactorRing.rotation.x = Math.PI / 2; cyberReactorRing.position.set(0, 7.2, 0); arenaGroup.add(cyberReactorRing);
+      const empHalo = new THREE.Mesh(new THREE.RingGeometry(1.8, 4.6, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      empHalo.rotation.x = -Math.PI / 2; empHalo.position.set(0, 2.24, 0); arenaGroup.add(empHalo);
+      [-18, 0, 18].forEach(gz => {
+        addBox(W + 1, 0.45, 0.65, 0, 11.2, gz, 0x0f172a, false, false, false, { metalness: 0.78, roughness: 0.3 });
+        addBox(14, 0.14, 0.25, 0, 10.9, gz, 0x38bdf8, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.4 });
+      });
       const ec = spec.mechanics?.empCore || MAP_SPECS.cyberlab.mechanics.empCore;
       const coreMesh = addBox(2.4, 3.4, 2.4, ec.x, ec.y + 1.7, ec.z, 0xffffff, true, true, true, { map: empCoreTex, emissive: 0x0284c7, emissiveIntensity: 0.8 }, 'rgba(56,189,248,1.0)');
       empCore = { mesh: coreMesh, col: colliders[colliders.length - 1], hp: ec.hp, maxHp: ec.hp, blackoutSec: ec.blackoutSec || 14, repairCooldownSec: ec.repairCooldownSec || 24, broken: false, cooldown: 0 };
@@ -2533,6 +2736,8 @@ window.addEventListener('load', () => {
       // Upper Server Balconies (y=4.4) with GLB Computer Console Cover fed by Angled Pneumatic Jump Pads
       addBox(7.0, 0.4, 18.0, -22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
       addBox(7.0, 0.4, 18.0, 22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
+      addBox(0.18, 0.14, 18.0, -19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.2 });
+      addBox(0.18, 0.14, 18.0, 19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.2 });
       addGlbCoverBox(1.2, 1.1, 3.6, -19.6, 4.95, 0, './models/props/desk_computerScreen.glb', Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
       addGlbCoverBox(1.2, 1.1, 3.6, 19.6, 4.95, 0, './models/props/desk_computerScreen.glb', -Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
 
@@ -2560,26 +2765,38 @@ window.addEventListener('load', () => {
       });
 
     } else if (mapId === 'dockyard') {
-      // LAYOUT: Asymmetric Harbor split by Central Dry-Dock Pit (y=0.0) — West Tight Stacked Container Yard + Single Ramp Bottleneck (y=5.4),
+      // LAYOUT: Asymmetric Winter Harbor split by Central Dry-Dock Pit (y=0.0) — West Tight Stacked Container Yard + Single Ramp Bottleneck (y=5.4),
       // East Open Pier Lane + Rolling Cargo Carts on Rails + Pit-Escape Ramps/Jump Pads + 2 Opposite-Side Swing Crane Bridges.
-      addBox(W + 2, 0.5, L + 2, 0, -0.25, 0, 0xffffff, false, false, true, { map: floorPier.map, roughnessMap: floorPier.roughnessMap });
+      addBox(W + 2, 0.5, L + 2, 0, -0.25, 0, 0xffffff, false, false, true, { map: floorPierSnow.map, roughnessMap: floorPierSnow.roughnessMap });
       addSolidHitBox(W + 2, 0.5, L + 2, 0, -0.25, 0);
-      // Outer Ocean Surrounding Pier
+      // Outer Ocean Surrounding Pier + Distant Arctic Iceberg/Port Silhouettes
       const seaTex = cloneTexRepeat(harborWaterTex, 18, 24);
       animatedTexList.push({ tex: seaTex, speedX: 0.06, speedY: 0.08 });
       const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 210), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.22, metalness: 0.42 }));
       ocean.rotation.x = -Math.PI / 2; ocean.position.y = -0.35; arenaGroup.add(ocean);
+      [[-46, -24, 14, 7, 10], [-52, 20, 12, 9, 14], [48, -18, 16, 8, 12], [44, 28, 14, 6, 10]].forEach(([ix, iz, iw, ih, id]) => {
+        const floe = new THREE.Mesh(new THREE.BoxGeometry(iw, ih, id), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }));
+        floe.position.set(ix, ih * 0.35 - 0.5, iz);
+        const topIce = new THREE.Mesh(new THREE.BoxGeometry(iw * 1.03, 0.45, id * 1.03), snowCapMat);
+        topIce.position.set(ix, ih * 0.85 - 0.4, iz);
+        arenaGroup.add(floe, topIce);
+      });
 
       addBox(W + 2, 12.6, 1, 0, 6.3, -spec.halfL - 0.5, 0xffffff, true, false, true, { map: cloneTexRepeat(wallDock, 14, 3) }, 'none');
       addBox(W + 2, 12.6, 1, 0, 6.3, spec.halfL + 0.5, 0xffffff, true, false, true, { map: cloneTexRepeat(wallDock, 14, 3) }, 'none');
       addBox(1, 12.6, L + 2, -spec.halfW - 0.5, 6.3, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallDock, 20, 3) }, 'none');
       addBox(1, 12.6, L + 2, spec.halfW + 0.5, 6.3, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallDock, 20, 3) }, 'none');
 
-      // Main Harbor Pier Decks (y=2.4) framing Sunken Dry-Dock Pit (x in [-9.5, 9.5], z in [-23, 23] at y=0.0)
-      addBox(W, 2.4, 19, 0, 1.2, -32.5, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 12, 4) }, 'rgba(220,38,38,0.2)');
-      addBox(W, 2.4, 19, 0, 1.2, 32.5, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 12, 4) }, 'rgba(2,132,199,0.2)');
-      addBox(18.5, 2.4, 46, -18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 4, 10) }, 'rgba(71,85,105,0.25)');
-      addBox(18.5, 2.4, 46, 18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 4, 10) }, 'rgba(71,85,105,0.25)');
+      // Main Harbor Pier Decks (y=2.4) with Snow-Frosted Pavement framing Sunken Dry-Dock Pit (x in [-9.5, 9.5], z in [-23, 23] at y=0.0)
+      addBox(W, 2.4, 19, 0, 1.2, -32.5, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 12, 4) }, 'rgba(220,38,38,0.2)');
+      addBox(W, 2.4, 19, 0, 1.2, 32.5, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 12, 4) }, 'rgba(2,132,199,0.2)');
+      addBox(18.5, 2.4, 46, -18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 4, 10) }, 'rgba(71,85,105,0.25)');
+      addBox(18.5, 2.4, 46, 18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 4, 10) }, 'rgba(71,85,105,0.25)');
+      // Sculpted Snow Drifts along Harbor Edges & Container Corners
+      [[-24, 39, 7, 4], [24, -39, 7, 4], [-25, -8, 4, 9], [25, 10, 4, 8], [-12, 24, 5, 2.5], [12, -24, 5, 2.5]].forEach(([sx, sz, sw, sd]) => {
+        const sdM = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.22, sd), snowCapMat);
+        sdM.position.set(sx, 2.5, sz); sdM.receiveShadow = true; arenaGroup.add(sdM);
+      });
 
       // Dry-Dock Basin Water Floor & Hazard Rim + GLB Crates + Pit-Escape Ramps + Jump Pads
       const dockWater = cloneTexRepeat(harborWaterTex, 4, 10);
@@ -2595,12 +2812,12 @@ window.addEventListener('load', () => {
         addJumpPad(jp.x, jp.y, jp.z, jp.launchVy, jp.pushX, jp.pushZ, 0x38bdf8);
       });
 
-      // West (-X) Tight Stacked Container Yard + Single Ramp Bottleneck (y=2.4 -> 5.4)
-      addShippingContainer(4.6, 3.0, 9.5, -23.5, 3.9, 15.0, 'blue', 0x0f172a, 'rgba(30,100,156,0.9)');
-      addShippingContainer(4.6, 3.0, 9.5, -15.5, 3.9, -15.0, 'red', 0x0f172a, 'rgba(185,56,41,0.9)');
-      addShippingContainer(4.6, 3.0, 8.0, -23.5, 3.9, -14.0, 'teal', 0x0f172a, 'rgba(31,122,109,0.9)');
-      addShippingContainer(9.0, 3.0, 13.0, -20.0, 3.9, 0, 'amber', 0x1e293b, 'rgba(217,119,6,0.9)');
-      addShippingContainer(3.2, 1.6, 5.0, -22.8, 6.2, -2.5, 'red', 0x0f172a, 'rgba(185,56,41,0.95)');
+      // West (-X) Tight Stacked Container Yard + Single Ramp Bottleneck (y=2.4 -> 5.4) with Snow Caps
+      addShippingContainer(4.6, 3.0, 9.5, -23.5, 3.9, 15.0, 'blue', 0x0f172a, 'rgba(30,100,156,0.9)', true);
+      addShippingContainer(4.6, 3.0, 9.5, -15.5, 3.9, -15.0, 'red', 0x0f172a, 'rgba(185,56,41,0.9)', true);
+      addShippingContainer(4.6, 3.0, 8.0, -23.5, 3.9, -14.0, 'teal', 0x0f172a, 'rgba(31,122,109,0.9)', true);
+      addShippingContainer(9.0, 3.0, 13.0, -20.0, 3.9, 0, 'amber', 0x1e293b, 'rgba(217,119,6,0.9)', true);
+      addShippingContainer(3.2, 1.6, 5.0, -22.8, 6.2, -2.5, 'red', 0x0f172a, 'rgba(185,56,41,0.95)', true);
       addWalkRamp(3.8, 9.5, -17.5, 16.0, 2.4, -17.5, 6.5, 5.4, 0xf59e0b, { map: cloneTexRepeat(steelGrateTex, 2, 4) });
 
       // East (+X) Open Pier & GLB Hangar Warehouse Cabin + GLB Pier Crates
@@ -2658,14 +2875,14 @@ window.addEventListener('load', () => {
         addOppositeSwitch(sw, [{ x: sw.x, y: sw.y, z: sw.z }, { x: tx, y: 2.4, z: tz }]);
       });
 
-      // Rolling Cargo Carts on Steel Rails
+      // Rolling Cargo Carts on Steel Rails (snow-topped)
       (spec.mechanics?.rollingCarts || MAP_SPECS.dockyard.mechanics.rollingCarts).forEach((rc, idx) => {
         const railLen = (rc.max - rc.min) + 6;
         if (rc.axis === 'z') addBox(rc.w + 0.6, 0.08, railLen, rc.x, rc.y + 0.04, (rc.min + rc.max) / 2, 0xffffff, false, false, true, { map: railTrackTex });
         else addBox(railLen, 0.08, rc.d + 0.6, (rc.min + rc.max) / 2, rc.y + 0.04, rc.z, 0xffffff, false, false, true, { map: cloneTexRepeat(railTrackTex, 8, 1) });
 
         const texKey = idx === 0 ? 'blue' : (idx === 1 ? 'teal' : 'red');
-        const cartMesh = addShippingContainer(rc.w, rc.h, rc.d, rc.x, rc.y + rc.h / 2 + 0.08, rc.z, texKey, 0x0f172a, 'none');
+        const cartMesh = addShippingContainer(rc.w, rc.h, rc.d, rc.x, rc.y + rc.h / 2 + 0.08, rc.z, texKey, 0x0f172a, 'none', true);
         const col = colliders[colliders.length - 1];
         col.isMoving = true;
         const cartObj = {
@@ -2684,7 +2901,7 @@ window.addEventListener('load', () => {
     } else if (mapId === 'canyon') {
       // LAYOUT: Switchback Terraced Valley (Tier 0 Oasis Riverbed y=0.0, Tier 1 Switchback Terraces y=2.2, Tier 2 Rim Paths y=4.4)
       // + Diagonal OBB Sandstone GLB Rocks + Ruin Arches + Collapsible Rope Bridges + 3-Phase Geothermal Steam Vents.
-      const sandTopMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(floorSand.map, 6, 10), roughness: 0.85, metalness: 0.05 });
+      const sandTopMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(floorSand.map, 6, 10), bumpMap: cloneTexRepeat(floorSand.roughnessMap, 6, 10), bumpScale: 0.048, roughness: 0.85, metalness: 0.04 });
       const sandSideMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(sandstoneTex, 3, 1), roughness: 0.82, metalness: 0.06 });
       const fortTopMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(redFortFloorTex, 12, 4), roughness: 0.8, metalness: 0.08 });
       const fortSideMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(redFortTex, 10, 1), roughness: 0.8, metalness: 0.08 });
@@ -2708,7 +2925,15 @@ window.addEventListener('load', () => {
       addBox(1, 13.0, L + 2, -spec.halfW - 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
       addBox(1, 13.0, L + 2, spec.halfW + 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
 
-      // Tier 0: Sunken Oasis Riverbed Gorge (y=0.0) & Central Oasis Island with Real GLB Palm Trees
+      // Outer Desert Sand Horizon & Distant Canyon Mesa Silhouettes
+      const outerSand = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), sandTopMat);
+      outerSand.rotation.x = -Math.PI / 2; outerSand.position.y = -0.3; arenaGroup.add(outerSand);
+      [[-52, -30, 18, 22, 32], [-54, 26, 20, 18, 36], [52, -24, 18, 24, 34], [54, 30, 22, 19, 30], [0, -76, 44, 22, 16], [0, 76, 44, 22, 16]].forEach(([mx, mz, mw, mh, md]) => {
+        const mesa = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, md), sandSideMat);
+        mesa.position.set(mx, mh * 0.45, mz); arenaGroup.add(mesa);
+      });
+
+      // Tier 0: Sunken Oasis Riverbed Gorge (y=0.0) & Central Oasis Island with Real GLB Palm Trees + Solid Trunk Colliders
       const oTex = cloneTexRepeat(oasisWaterTex, 3, 10);
       animatedTexList.push({ tex: oTex, speedY: 0.14 });
       addBox(18.5, 0.06, 68, 0, 0.03, 0, 0xffffff, false, false, false, { map: oTex, roughness: 0.18 });
@@ -2725,6 +2950,8 @@ window.addEventListener('load', () => {
           crown.position.set(px, 4.1, pz);
           arenaGroup.add(trunk, crown);
         }
+        const pHit = addSolidHitBox(0.85, 4.8, 0.85, px, 2.85, pz);
+        colliders.push(makeObbCollider(px, pz, 0.85, 0.85, 0.45, 5.25, 0, { hitMesh: pHit }));
       });
 
       // Tier 1: Spawn Forts & Switchback Mid Terraces (y=2.2) with sand/paver tops + cliff sides
@@ -2776,8 +3003,8 @@ window.addEventListener('load', () => {
         const rbMesh = addBox(rb.w, rb.h, rb.d, rb.x, rb.y - rb.h / 2, rb.z, 0xffffff, true, true, true, { map: ropeBridgeTex }, 'none', 0, { isBridge: true });
         const col = colliders[colliders.length - 1];
         [-10.2, 10.2].forEach(px => {
-          addBox(0.4, 1.8, 0.4, px, rb.y + 0.9, rb.z - 2.0, 0x5c3416, false, true, false);
-          addBox(0.4, 1.8, 0.4, px, rb.y + 0.9, rb.z + 2.0, 0x5c3416, false, true, false);
+          addBox(0.42, 1.8, 0.42, px, rb.y + 0.9, rb.z - 2.0, 0x5c3416, true, true, false, {}, 'none');
+          addBox(0.42, 1.8, 0.42, px, rb.y + 0.9, rb.z + 2.0, 0x5c3416, true, true, false, {}, 'none');
         });
         const ropeObj = { id: rb.id, mesh: rbMesh, col, hitMesh: col.hitMesh, x: rb.x, y: rb.y, z: rb.z, hp: rb.hp, maxHp: rb.hp, respawnSec: rb.respawnSec || 18, collapsed: false, respawn: 0 };
         ropeBridges.push(ropeObj);
@@ -4133,6 +4360,25 @@ window.addEventListener('load', () => {
     sc.mesh.visible = true;
   }
 
+  const smokePuffGeo = new THREE.SphereGeometry(0.11, 7, 7), smokePuffs = [];
+  for (let i = 0; i < 16; i++) {
+    const pm = new THREE.Mesh(smokePuffGeo, new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.36, depthWrite: false }));
+    pm.visible = false; scene.add(pm);
+    smokePuffs.push({ mesh: pm, vel: new THREE.Vector3(), life: 0, maxLife: 0.42 });
+  }
+  let smokePuffCursor = 0;
+  function spawnMuzzleSmoke(pos, yaw) {
+    if (settings.quality !== 'ultra') return;
+    const sp = smokePuffs[smokePuffCursor];
+    smokePuffCursor = (smokePuffCursor + 1) % smokePuffs.length;
+    const sY = Math.sin(yaw), cY = Math.cos(yaw);
+    sp.mesh.position.set(pos.x - sY * 0.55, pos.y + 0.04, pos.z - cY * 0.55);
+    sp.mesh.scale.setScalar(0.55);
+    sp.mesh.material.opacity = 0.36;
+    sp.vel.set(-sY * 0.8 + (Math.random() - 0.5) * 0.45, 0.95 + Math.random() * 0.4, -cY * 0.8 + (Math.random() - 0.5) * 0.45);
+    sp.life = 0.42; sp.maxLife = 0.42; sp.mesh.visible = true;
+  }
+
   const decalGeo = new THREE.CircleGeometry(0.09, 8), decalMat = new THREE.MeshBasicMaterial({ color: 0x050811, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide }), bulletDecals = [];
   function spawnBulletDecal(pt, n) {
     if (settings.quality !== 'ultra' || !n) return;
@@ -4370,12 +4616,16 @@ window.addEventListener('load', () => {
     dmgPopups.push({ el, y: sy, age: 0, maxAge: 0.72 });
   }
 
-  let hmTimer = null;
+  let hmTimer = null, killEdgeTimer = null;
   function flashHitmarker(mode = 'body') {
     const hm = document.getElementById('hitmarker');
     hm.classList.remove('hm-head', 'hm-kill');
     if (mode === 'head') hm.classList.add('hm-head');
-    else if (mode === 'kill') hm.classList.add('hm-kill');
+    else if (mode === 'kill') {
+      hm.classList.add('hm-kill');
+      const kf = document.getElementById('killEdgeFlash');
+      if (kf) { kf.style.opacity = '1'; clearTimeout(killEdgeTimer); killEdgeTimer = setTimeout(() => { kf.style.opacity = '0'; }, 180); }
+    }
     hm.style.setProperty('--hm-color', mode === 'kill' ? '#facc15' : (mode === 'head' ? '#ff3b30' : '#ffffff'));
     hm.style.opacity = '1'; clearTimeout(hmTimer); hmTimer = setTimeout(() => { hm.style.opacity = '0'; hm.classList.remove('hm-head', 'hm-kill'); }, 140);
   }
@@ -4591,7 +4841,7 @@ window.addEventListener('load', () => {
     player.mesh.userData.gunKickZ = 0.13;
     player.mesh.userData.gunKickPitch = 0.085;
     _muzzleTmp.copy(player.mesh.position); _muzzleTmp.y += (player.isCrouching ? 0.92 : 1.35);
-    triggerMuzzleFlash(player.mesh, _muzzleTmp); ejectBrassShell(player.pos, player.yaw, player.isCrouching ? 0.92 : 1.38);
+    triggerMuzzleFlash(player.mesh, _muzzleTmp); spawnMuzzleSmoke(_muzzleTmp, player.yaw); ejectBrassShell(player.pos, player.yaw, player.isCrouching ? 0.92 : 1.38);
     addCameraShake(w.shake); updateHUD(); playWeaponSound(w.sound);
 
     const ch = document.getElementById('crosshair'); ch.classList.add('bloom'); setTimeout(() => ch.classList.remove('bloom'), 90);
@@ -4693,7 +4943,12 @@ window.addEventListener('load', () => {
         damageDestructible(hitObj, hitIdx, w.baseDamage, false);
       } else if (hitKind === 'barrel') {
         spawnImpactSparks(hitPoint, 0xfb923c, 8); hitObj.hp -= w.baseDamage;
-        if (hitObj.hp <= 0) { hitObj.destroyed = true; hitObj.respawnTimer = 16; hitObj.mesh.visible = false; detonateFrag(new THREE.Vector3(hitObj.x, hitObj.y + 0.6, hitObj.z), 'Fuel Drum'); }
+        if (hitObj.hp <= 0) {
+          hitObj.destroyed = true; hitObj.respawnTimer = 16; hitObj.mesh.visible = false;
+          if (hitObj.colObj) hitObj.colObj.disabled = true;
+          if (hitObj.hitMesh) hitObj.hitMesh.position.y = -500;
+          detonateFrag(new THREE.Vector3(hitObj.x, hitObj.y + 0.6, hitObj.z), 'Fuel Drum');
+        }
       } else if (coverHits.length > 0) {
         spawnImpactSparks(hitPoint, 0x93c5fd, 4); if (p === 0) spawnBulletDecal(hitPoint, coverNormal);
       }
@@ -5057,13 +5312,16 @@ window.addEventListener('load', () => {
     const slotKey = `${player.activeSlot}|${g0.gun}:${g0.mag}:${g0.reserve}:${g0.scope}|${g1.gun}:${g1.mag}:${g1.reserve}:${g1.scope}|${g2.gun}:${g2.mag}:${g2.reserve}`;
     if (slotKey !== _hudCache.slotKey) {
       _hudCache.slotKey = slotKey;
+      const p0 = Math.max(0, Math.min(100, (g0.mag / Math.max(1, w0.magSize)) * 100));
+      const p1 = Math.max(0, Math.min(100, (g1.mag / Math.max(1, w1.magSize)) * 100));
+      const p2 = Math.max(0, Math.min(100, (g2.mag / Math.max(1, w2.magSize)) * 100));
       b1.classList.toggle('gun-card-active', player.activeSlot === 0);
-      b1.innerHTML = `<div class="gun-card-info"><span class="gun-card-name">${w0.name}</span><span class="gun-card-ammo">${g0.mag}<span>/${g0.reserve}</span></span></div>${w0.svg}`;
+      b1.innerHTML = `<div class="gun-card-info"><span class="gun-card-name">${w0.name}</span><span class="gun-card-ammo">${g0.mag}<span>/${g0.reserve}</span></span></div>${w0.svg}<div class="gun-ammo-bar"><div class="gun-ammo-fill" style="width:${p0.toFixed(0)}%"></div></div>`;
       b2.classList.toggle('gun-card-active', player.activeSlot === 1);
-      b2.innerHTML = `<div class="gun-card-info"><span class="gun-card-name">${w1.name}</span><span class="gun-card-ammo">${g1.mag}<span>/${g1.reserve}</span></span></div>${w1.svg}`;
+      b2.innerHTML = `<div class="gun-card-info"><span class="gun-card-name">${w1.name}</span><span class="gun-card-ammo">${g1.mag}<span>/${g1.reserve}</span></span></div>${w1.svg}<div class="gun-ammo-bar"><div class="gun-ammo-fill" style="width:${p1.toFixed(0)}%"></div></div>`;
       if (b3) {
         b3.classList.toggle('gun-card-active', player.activeSlot === 2);
-        b3.innerHTML = `<span class="gun-card-name">${w2.name}</span><span class="gun-card-ammo">${g2.mag}<span>/${g2.reserve}</span></span>`;
+        b3.innerHTML = `<span class="gun-card-name">${w2.name}</span><span class="gun-card-ammo">${g2.mag}<span>/${g2.reserve}</span></span><div class="gun-ammo-bar"><div class="gun-ammo-fill" style="width:${p2.toFixed(0)}%"></div></div>`;
       }
     }
     const ag = getActiveGunState(), aw = WEAPONS[ag.gun];
@@ -5957,6 +6215,9 @@ window.addEventListener('load', () => {
     camera.position.copy(_camPiv).addScaledVector(_camBack, player.camSafeSmooth);
     if (cameraShake > 0.001) { camera.position.x += (Math.random() - 0.5) * cameraShake; camera.position.y += (Math.random() - 0.5) * cameraShake; cameraShake = Math.max(0, cameraShake - dt * 1.4); }
     camera.lookAt(_camPiv.x - camSin * 20 * cosP, _camPiv.y + Math.sin(camPitch) * 20, _camPiv.z - camCos * 20 * cosP);
+    const tgtRoll = player.camRollTarget || 0;
+    player.camRollSmooth = (player.camRollSmooth || 0) + (tgtRoll - (player.camRollSmooth || 0)) * (1 - Math.exp(-12 * dt));
+    if (Math.abs(player.camRollSmooth) > 0.0005) camera.rotateZ(player.camRollSmooth);
   }
 
   fetch('./maps/manifest.json').then(r => r.ok ? r.json() : null).then(man => {
@@ -5997,11 +6258,15 @@ window.addEventListener('load', () => {
       if (at.speedX) at.tex.offset.x = (at.tex.offset.x + at.speedX * dt) % 1;
       if (at.speedY) at.tex.offset.y = (at.tex.offset.y + at.speedY * dt) % 1;
     });
+    updateWeatherParticles(dt);
 
     applyGyroForFrame();
 
     if (!matchActive) {
-      if (typeof lobbyPodium !== 'undefined') lobbyPodium.visible = true;
+      if (typeof lobbyPodium !== 'undefined') {
+        lobbyPodium.visible = true;
+        if (typeof podHalo !== 'undefined') podHalo.material.opacity = 0.14 + 0.06 * Math.sin(now * 0.003);
+      }
       player.pos.set(0, 0, 14); player.mesh.position.copy(player.pos); player.mesh.visible = true; player.mesh.scale.y = 1.0; player.mesh.rotation.y = player.lobbyRotY;
       animateCharacterLegs(player.mesh, 0, now / 1000, dt, false);
       animateWeaponPose(player.mesh, false, dt);
@@ -6009,6 +6274,7 @@ window.addEventListener('load', () => {
       camera.position.set(0.32, 1.48, 17.85); camera.lookAt(0.14, 1.15, 14); renderer.render(scene, camera); return;
     }
     if (typeof lobbyPodium !== 'undefined') lobbyPodium.visible = false;
+    solidCoverGroup.updateMatrixWorld(true);
 
     if (!airdropCrateObj) {
       airdropTimer = Math.max(0, airdropTimer - dt);
@@ -6206,7 +6472,27 @@ window.addEventListener('load', () => {
         }
       }
     });
-    explosiveBarrels.forEach(b => { if (b.destroyed) { b.respawnTimer -= dt; if (b.respawnTimer <= 0) { b.destroyed = false; b.hp = 45; b.mesh.visible = true; } } });
+    explosiveBarrels.forEach(b => {
+      if (b.destroyed) {
+        b.respawnTimer -= dt;
+        if (b.respawnTimer <= 0) {
+          b.destroyed = false; b.hp = 45; b.mesh.visible = true;
+          if (b.colObj) b.colObj.disabled = false;
+          if (b.hitMesh) b.hitMesh.position.y = b.y + 0.66;
+        }
+      }
+    });
+    for (let i = 0; i < smokePuffs.length; i++) {
+      const sp = smokePuffs[i];
+      if (sp.life > 0) {
+        sp.life -= dt;
+        sp.mesh.position.addScaledVector(sp.vel, dt);
+        const t = 1 - Math.max(0, sp.life / sp.maxLife);
+        sp.mesh.scale.setScalar(0.55 + t * 2.2);
+        sp.mesh.material.opacity = 0.34 * (1 - t);
+        if (sp.life <= 0) sp.mesh.visible = false;
+      }
+    }
     for (let i = 0; i < tracers.length; i++) { const tr = tracers[i]; if (tr.life > 0) { tr.life -= dt; if (tr.life <= 0) tr.line.visible = false; } }
     for (let i = 0; i < sparkParticles.length; i++) { const s = sparkParticles[i]; if (s.life > 0) { s.vel.y -= 16 * dt; s.mesh.position.addScaledVector(s.vel, dt); s.life -= dt; if (s.life <= 0) s.mesh.visible = false; } }
     for (let i = 0; i < shellCasings.length; i++) { const sh = shellCasings[i]; if (sh.life > 0) { sh.vel.y -= 16.5 * dt; sh.mesh.position.addScaledVector(sh.vel, dt); sh.mesh.rotation.x += dt * 16; sh.mesh.rotation.z += dt * 12; if (sh.mesh.position.y <= 0.04) { sh.mesh.position.y = 0.04; sh.vel.y *= -0.35; } sh.life -= dt; if (sh.life <= 0) sh.mesh.visible = false; } }
@@ -6412,8 +6698,11 @@ window.addEventListener('load', () => {
         player.pos.x += player.slideDirX * slideSpd * dt;
         player.pos.z += player.slideDirZ * slideSpd * dt;
       } else {
-        const wMoveMult = getActiveGunState().gun === 'UMP45' ? 1.12 : (getCurrentWeaponSpec().isSidearm ? 1.14 : 1.0);
-        const spd = (player.isCrouching ? 4.5 : (player.isScoped ? 5.4 : 9.0)) * wMoveMult * Math.min(1, mag);
+        const gs = getActiveGunState(), wSpec = getCurrentWeaponSpec();
+        const wMoveMult = gs.gun === 'UMP45' ? 1.12 : (wSpec.isSidearm ? 1.14 : 1.0);
+        const adsMult = player.isScoped ? ((gs.scope === 'X4' || gs.scope === 'X6' || gs.gun === 'M249' || gs.gun === 'AWM' || gs.gun === 'KAR98') ? 0.33 : 0.40) : 1.0;
+        const baseSpd = player.isCrouching ? (player.isScoped ? 4.4 : 4.5) : 9.0;
+        const spd = baseSpd * adsMult * wMoveMult * Math.min(1, mag);
         player.pos.x += (mx * cY + mz * sY) * spd * dt; player.pos.z += (-mx * sY + mz * cY) * spd * dt;
       }
       resolveEntityPhysics(player, dt);
@@ -6422,7 +6711,7 @@ window.addEventListener('load', () => {
       player.mesh.position.copy(player.pos); player.mesh.rotation.y = player.yaw;
 
       animateCharacterLegs(player.mesh, player.slideTimer > 0 ? 0.25 : Math.min(1, mag), now / 1000, dt, player.isCrouching);
-      if (player.isGrounded && player.slideTimer <= 0 && mag > 0.32 && now - (player._lastStepAt || 0) > (player.isCrouching ? 480 : 340)) {
+      if (player.isGrounded && player.slideTimer <= 0 && mag > 0.32 && now - (player._lastStepAt || 0) > (player.isCrouching ? 480 : (player.isScoped ? 460 : 340))) {
         player._lastStepAt = now;
         playSfxFile(player.pos.y > 1.5 ? './sfx/footstep_wood_000.ogg' : './sfx/footstep_concrete_000.ogg', player.isCrouching ? 0.05 : 0.11, 0.94 + Math.random() * 0.12);
       }
@@ -6448,6 +6737,7 @@ window.addEventListener('load', () => {
         player.freeLookYaw = Math.abs(player.freeLookYaw) < 0.001 ? 0 : player.freeLookYaw * flDecay;
         player.freeLookPitch = Math.abs(player.freeLookPitch) < 0.001 ? 0 : player.freeLookPitch * flDecay;
       }
+      player.camRollTarget = (player.isScoped ? 0 : -mx * 0.022 * Math.min(1, mag)) + (-player.peekSmooth * 0.07) + (player.slideTimer > 0 ? 0.055 : 0);
       updateCameraWithWallAvoidance(1.72 - 0.64 * player.crouchSmooth - (player.slideTimer > 0 ? 0.14 : 0), player.camSideSmooth, player.camDistSmooth, sY, cY, dt);
       player.mesh.visible = !(player.isScoped || player.camSafeSmooth < 0.75);
 
@@ -6624,7 +6914,7 @@ window.addEventListener('load', () => {
     getState: () => ({
       selectedMapId, matchActive, matchRule, hardpointState, matchTimeRemaining, suddenDeathActive, playerPerk, thermalGuardActive,
       colliders, rampZones, jumpPads, destructibles,
-      bridgeSwitches, toggleableBridges, conveyorBelts, cargoLift, empCore,
+      bridgeSwitches, toggleableBridges, conveyorBelts, cargoLift, empCore, explosiveBarrels, weatherMode,
       empActive, empTimer, laserBridges, craneBridges, rollingCarts, ropeBridges, steamVents,
       player, bots, remotePeers, MAP_SPECS, renderCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       currentNetPingMs, isHosting, wsOpen: Boolean(wsSocket && wsSocket.readyState === WebSocket.OPEN),
