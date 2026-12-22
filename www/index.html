@@ -1052,18 +1052,18 @@ window.addEventListener('load', () => {
 
   // ==================== 12 WEAPONS (INCL. BURST, SLUG, BACKUP PISTOL) ====================
   const WEAPONS = {
-    M416:   { name: 'M416', role: 'ASSAULT RIFLE', airdropOnly: false, baseDamage: 23, canAuto: true, mult: { head: 2.0, torso: 1.0, limbs: 0.78 }, pellets: 1, spread: 0.004, falloffStart: 42, falloffMin: 0.75, fireRate: 105, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1400, recoilPitch: 0.010, recoilYaw: 0.004, fov: 44, accent: 0x38bdf8, shake: 0.03, sound: 'ar', svg: SVG_ICONS.gunAR, stats: { dmg: 52, rof: 82 } },
-    AKM:    { name: 'AKM', role: 'HEAVY AR', airdropOnly: false, baseDamage: 31, canAuto: true, mult: { head: 2.0, torso: 1.0, limbs: 0.8 }, pellets: 1, spread: 0.006, falloffStart: 45, falloffMin: 0.78, fireRate: 142, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1550, recoilPitch: 0.017, recoilYaw: 0.008, fov: 46, accent: 0xf59e0b, shake: 0.05, sound: 'ak', svg: SVG_ICONS.gunAR, stats: { dmg: 68, rof: 66 } },
-    UMP45:  { name: 'UMP45', role: 'SMG • FAST RUSH', airdropOnly: false, baseDamage: 19, canAuto: true, mult: { head: 1.85, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.007, falloffStart: 24, falloffMin: 0.55, fireRate: 84, magSize: 35, startReserve: 140, ammoPack: 35, reloadMs: 1200, recoilPitch: 0.008, recoilYaw: 0.004, fov: 50, accent: 0x22c55e, shake: 0.025, sound: 'smg', svg: SVG_ICONS.gunSMG, stats: { dmg: 44, rof: 94 } },
-    FAMAS:  { name: 'FAMAS', role: '3-ROUND BURST CARBINE', airdropOnly: false, burstCount: 3, burstGapMs: 62, baseDamage: 25, canAuto: false, mult: { head: 2.05, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0022, falloffStart: 48, falloffMin: 0.80, fireRate: 340, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1380, recoilPitch: 0.008, recoilYaw: 0.0025, fov: 40, accent: 0x2dd4bf, shake: 0.032, sound: 'ar', svg: SVG_ICONS.gunAR, stats: { dmg: 64, rof: 78 } },
-    MINI14: { name: 'Mini-14', role: 'MARKSMAN DMR', airdropOnly: false, baseDamage: 48, canAuto: false, mult: { head: 2.1, torso: 1.0, limbs: 0.8 }, pellets: 1, spread: 0.001, falloffStart: 75, falloffMin: 0.88, fireRate: 210, magSize: 20, startReserve: 80, ammoPack: 20, reloadMs: 1650, recoilPitch: 0.022, recoilYaw: 0.005, fov: 32, accent: 0x06b6d4, shake: 0.055, sound: 'dmr', svg: SVG_ICONS.gunSR, stats: { dmg: 76, rof: 52 } },
-    S12K:   { name: 'S12K', role: 'TACTICAL SHOTGUN', airdropOnly: false, baseDamage: 16, canAuto: false, mult: { head: 1.5, torso: 1.0, limbs: 0.85 }, pellets: 7, spread: 0.055, falloffStart: 12, falloffMin: 0.28, fireRate: 340, magSize: 8, startReserve: 32, ammoPack: 8, reloadMs: 1850, recoilPitch: 0.032, recoilYaw: 0.012, fov: 54, accent: 0xf97316, shake: 0.085, sound: 'sg', svg: SVG_ICONS.gunSG, stats: { dmg: 88, rof: 36 } },
-    SLUG12: { name: 'DBS Slug', role: 'PRECISION SLUG SHOTGUN', airdropOnly: false, baseDamage: 84, canAuto: false, mult: { head: 1.95, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0028, falloffStart: 28, falloffMin: 0.50, fireRate: 380, magSize: 6, startReserve: 24, ammoPack: 6, reloadMs: 1650, recoilPitch: 0.034, recoilYaw: 0.008, fov: 46, accent: 0xfb7185, shake: 0.095, sound: 'sg', svg: SVG_ICONS.gunSG, stats: { dmg: 90, rof: 34 } },
-    KAR98:  { name: 'Kar98k', role: 'BOLT SNIPER', airdropOnly: false, baseDamage: 105, canAuto: false, mult: { head: 2.2, torso: 1.0, limbs: 0.78 }, pellets: 1, spread: 0.0005, falloffStart: 95, falloffMin: 0.92, fireRate: 950, magSize: 5, startReserve: 25, ammoPack: 10, reloadMs: 2100, recoilPitch: 0.036, recoilYaw: 0.008, fov: 24, accent: 0xa855f7, shake: 0.11, sound: 'sr', svg: SVG_ICONS.gunSR, stats: { dmg: 94, rof: 18 } },
-    P1911:  { name: 'P1911', role: 'FAST-DRAW SIDEARM', airdropOnly: false, isSidearm: true, baseDamage: 27, canAuto: false, mult: { head: 2.1, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.003, falloffStart: 26, falloffMin: 0.65, fireRate: 165, magSize: 12, startReserve: 60, ammoPack: 12, reloadMs: 920, recoilPitch: 0.011, recoilYaw: 0.003, fov: 56, accent: 0x94a3b8, shake: 0.025, sound: 'pistol', svg: SVG_ICONS.gunPistol, stats: { dmg: 54, rof: 62 } },
-    AWM:    { name: 'AWM ★', role: 'AIRDROP MAGNUM', airdropOnly: true, baseDamage: 155, canAuto: false, mult: { head: 2.5, torso: 1.0, limbs: 0.9 }, pellets: 1, spread: 0.0002, falloffStart: 120, falloffMin: 0.95, fireRate: 1050, magSize: 5, startReserve: 10, ammoPack: 5, reloadMs: 2200, recoilPitch: 0.044, recoilYaw: 0.008, fov: 20, accent: 0xfacc15, shake: 0.15, sound: 'awm', svg: SVG_ICONS.gunSR, stats: { dmg: 100, rof: 15 } },
-    GROZA:  { name: 'Groza ★', role: 'AIRDROP CARBINE', airdropOnly: true, baseDamage: 38, canAuto: true, mult: { head: 2.0, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.004, falloffStart: 48, falloffMin: 0.82, fireRate: 86, magSize: 30, startReserve: 30, ammoPack: 15, reloadMs: 1450, recoilPitch: 0.015, recoilYaw: 0.006, fov: 44, accent: 0xfacc15, shake: 0.05, sound: 'ak', svg: SVG_ICONS.gunAR, stats: { dmg: 84, rof: 92 } },
-    M249:   { name: 'M249 ★', role: 'AIRDROP LMG', airdropOnly: true, baseDamage: 32, canAuto: true, mult: { head: 1.9, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.006, falloffStart: 55, falloffMin: 0.8, fireRate: 88, magSize: 45, startReserve: 30, ammoPack: 20, reloadMs: 2600, recoilPitch: 0.014, recoilYaw: 0.007, fov: 46, accent: 0xfacc15, shake: 0.048, sound: 'ar', svg: SVG_ICONS.gunLMG, stats: { dmg: 75, rof: 90 } }
+    M416:   { name: 'M416', role: '5.56 ASSAULT RIFLE', airdropOnly: false, baseDamage: 24, canAuto: true, mult: { head: 2.0, torso: 1.0, limbs: 0.78 }, pellets: 1, spread: 0.0036, falloffStart: 42, falloffMin: 0.76, fireRate: 102, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1450, recoilPitch: 0.009, recoilYaw: 0.0032, fov: 44, accent: 0x38bdf8, shake: 0.028, sound: 'ar', svg: SVG_ICONS.gunAR, stats: { dmg: 54, rof: 84 } },
+    AKM:    { name: 'AKM', role: '7.62 HEAVY AR', airdropOnly: false, baseDamage: 34, canAuto: true, mult: { head: 2.05, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0062, falloffStart: 46, falloffMin: 0.80, fireRate: 138, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1650, recoilPitch: 0.022, recoilYaw: 0.010, fov: 46, accent: 0xf59e0b, shake: 0.056, sound: 'ak', svg: SVG_ICONS.gunAR, stats: { dmg: 76, rof: 64 } },
+    UMP45:  { name: 'UMP45', role: 'CQB SMG • FAST RUSH', airdropOnly: false, baseDamage: 20, canAuto: true, mult: { head: 1.85, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.0065, falloffStart: 22, falloffMin: 0.48, fireRate: 80, magSize: 35, startReserve: 140, ammoPack: 35, reloadMs: 1250, recoilPitch: 0.007, recoilYaw: 0.0035, fov: 50, accent: 0x22c55e, shake: 0.022, sound: 'smg', svg: SVG_ICONS.gunSMG, stats: { dmg: 46, rof: 96 } },
+    FAMAS:  { name: 'FAMAS', role: '3-ROUND BURST', airdropOnly: false, burstCount: 3, burstGapMs: 58, baseDamage: 26, canAuto: false, mult: { head: 2.1, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0020, falloffStart: 48, falloffMin: 0.80, fireRate: 320, magSize: 30, startReserve: 120, ammoPack: 30, reloadMs: 1450, recoilPitch: 0.007, recoilYaw: 0.0022, fov: 40, accent: 0x2dd4bf, shake: 0.030, sound: 'ar', svg: SVG_ICONS.gunAR, stats: { dmg: 66, rof: 78 } },
+    MINI14: { name: 'Mini-14', role: 'MARKSMAN DMR', airdropOnly: false, baseDamage: 46, canAuto: false, mult: { head: 2.15, torso: 1.0, limbs: 0.8 }, pellets: 1, spread: 0.0009, falloffStart: 78, falloffMin: 0.90, fireRate: 205, magSize: 20, startReserve: 80, ammoPack: 20, reloadMs: 2200, recoilPitch: 0.024, recoilYaw: 0.005, fov: 32, accent: 0x06b6d4, shake: 0.055, sound: 'dmr', svg: SVG_ICONS.gunSR, stats: { dmg: 76, rof: 52 } },
+    S12K:   { name: 'S12K', role: 'CQB SHOTGUN', airdropOnly: false, baseDamage: 17, canAuto: false, mult: { head: 1.5, torso: 1.0, limbs: 0.85 }, pellets: 7, spread: 0.056, falloffStart: 12, falloffMin: 0.24, fireRate: 330, magSize: 8, startReserve: 32, ammoPack: 8, reloadMs: 1950, recoilPitch: 0.036, recoilYaw: 0.013, fov: 54, accent: 0xf97316, shake: 0.090, sound: 'sg', svg: SVG_ICONS.gunSG, stats: { dmg: 90, rof: 36 } },
+    SLUG12: { name: 'DBS Slug', role: 'PRECISION SLUG', airdropOnly: false, baseDamage: 88, canAuto: false, mult: { head: 1.95, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0026, falloffStart: 26, falloffMin: 0.45, fireRate: 380, magSize: 6, startReserve: 24, ammoPack: 6, reloadMs: 1800, recoilPitch: 0.038, recoilYaw: 0.008, fov: 46, accent: 0xfb7185, shake: 0.10, sound: 'sg', svg: SVG_ICONS.gunSG, stats: { dmg: 92, rof: 34 } },
+    KAR98:  { name: 'Kar98k', role: '7.62 BOLT SNIPER', airdropOnly: false, baseDamage: 110, canAuto: false, mult: { head: 2.25, torso: 1.0, limbs: 0.78 }, pellets: 1, spread: 0.0004, falloffStart: 95, falloffMin: 0.92, fireRate: 1050, magSize: 5, startReserve: 25, ammoPack: 10, reloadMs: 3350, recoilPitch: 0.040, recoilYaw: 0.009, fov: 24, accent: 0xa855f7, shake: 0.12, sound: 'sr', svg: SVG_ICONS.gunSR, stats: { dmg: 95, rof: 16 } },
+    P1911:  { name: 'P1911', role: 'FAST-DRAW SIDEARM', airdropOnly: false, isSidearm: true, baseDamage: 28, canAuto: false, mult: { head: 2.1, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.003, falloffStart: 24, falloffMin: 0.60, fireRate: 160, magSize: 12, startReserve: 60, ammoPack: 12, reloadMs: 900, recoilPitch: 0.010, recoilYaw: 0.003, fov: 56, accent: 0x94a3b8, shake: 0.025, sound: 'pistol', svg: SVG_ICONS.gunPistol, stats: { dmg: 55, rof: 64 } },
+    AWM:    { name: 'AWM ★', role: 'AIRDROP MAGNUM', airdropOnly: true, baseDamage: 160, canAuto: false, mult: { head: 2.5, torso: 1.0, limbs: 0.9 }, pellets: 1, spread: 0.0002, falloffStart: 120, falloffMin: 0.95, fireRate: 1150, magSize: 5, startReserve: 10, ammoPack: 5, reloadMs: 3750, recoilPitch: 0.048, recoilYaw: 0.010, fov: 20, accent: 0xfacc15, shake: 0.16, sound: 'awm', svg: SVG_ICONS.gunSR, stats: { dmg: 100, rof: 14 } },
+    GROZA:  { name: 'Groza ★', role: 'AIRDROP 7.62', airdropOnly: true, baseDamage: 36, canAuto: true, mult: { head: 2.0, torso: 1.0, limbs: 0.85 }, pellets: 1, spread: 0.0044, falloffStart: 46, falloffMin: 0.80, fireRate: 84, magSize: 30, startReserve: 30, ammoPack: 15, reloadMs: 1550, recoilPitch: 0.017, recoilYaw: 0.007, fov: 44, accent: 0xfacc15, shake: 0.052, sound: 'ak', svg: SVG_ICONS.gunAR, stats: { dmg: 84, rof: 92 } },
+    M249:   { name: 'M249 ★', role: 'BIPOD LMG', airdropOnly: true, baseDamage: 31, canAuto: true, mult: { head: 1.9, torso: 1.0, limbs: 0.82 }, pellets: 1, spread: 0.0065, falloffStart: 55, falloffMin: 0.8, fireRate: 86, magSize: 45, startReserve: 30, ammoPack: 20, reloadMs: 2900, recoilPitch: 0.020, recoilYaw: 0.009, fov: 46, accent: 0xfacc15, shake: 0.054, sound: 'ar', svg: SVG_ICONS.gunLMG, stats: { dmg: 74, rof: 90 } }
   };
 
   const STANDARD_GUN_KEYS = ['M416', 'AKM', 'UMP45', 'FAMAS', 'MINI14', 'S12K', 'SLUG12', 'KAR98'];
@@ -1696,33 +1696,35 @@ window.addEventListener('load', () => {
     return c;
   }
 
-  function createConcreteFloorMaps(baseHex, lineHex, accentHex = null) {
+  function createConcreteFloorMaps(baseHex, lineHex, accentHex = null, baseRoughHex = '#6e6e6e') {
     const cDiff = pxCanvas((ctx, s) => {
       ctx.fillStyle = baseHex; ctx.fillRect(0, 0, s, s);
       for (let y = 0; y < s; y++) {
         for (let x = 0; x < s; x++) {
           const n = (x * 73 + y * 131 + x * y * 7) % 31;
-          if (n < 5) { ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(x, y, 1, 1); }
-          else if (n === 29) { ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fillRect(x, y, 1, 1); }
+          if (n < 5) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(x, y, 1, 1); }
+          else if (n >= 28) { ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(x, y, 1, 1); }
         }
       }
       ctx.fillStyle = lineHex; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s);
       ctx.fillRect(0, 31, s, 1); ctx.fillRect(31, 0, 1, s);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(2, 2, s - 4, 1); ctx.fillRect(2, 2, 1, s - 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(2, 2, s - 4, 1); ctx.fillRect(2, 2, 1, s - 4);
       if (accentHex) { ctx.fillStyle = accentHex; ctx.fillRect(3, 3, 2, 2); ctx.fillRect(33, 33, 2, 2); }
     });
     const cRough = pxCanvas((ctx, s) => {
-      ctx.fillStyle = '#c4c4c4'; ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = baseRoughHex; ctx.fillRect(0, 0, s, s);
       for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
-        if ((x * 53 + y * 97) % 19 < 4) { ctx.fillStyle = '#8e8e8e'; ctx.fillRect(x, y, 1, 1); }
+        const n = (x * 53 + y * 97 + x * y) % 23;
+        if (n < 4) { ctx.fillStyle = '#3c3c3c'; ctx.fillRect(x, y, 1, 1); }
+        else if (n === 22) { ctx.fillStyle = '#9a9a9a'; ctx.fillRect(x, y, 1, 1); }
       }
-      ctx.fillStyle = '#404040'; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s);
-      ctx.fillStyle = '#525252'; ctx.fillRect(0, 31, s, 1); ctx.fillRect(31, 0, 1, s);
+      ctx.fillStyle = '#2a2a2a'; ctx.fillRect(0, 0, s, 2); ctx.fillRect(0, 0, 2, s);
+      ctx.fillStyle = '#383838'; ctx.fillRect(0, 31, s, 1); ctx.fillRect(31, 0, 1, s);
     });
     const mapTex = makePixelTex(cDiff, 10, 14);
     const roughTex = makePixelTex(cRough, 10, 14, true);
-    mapTex.userData = { bumpSrc: roughTex, bumpScale: 0.036 };
-    return { map: mapTex, roughnessMap: roughTex, bumpMap: roughTex, bumpScale: 0.036 };
+    mapTex.userData = { bumpSrc: roughTex, bumpScale: 0.042 };
+    return { map: mapTex, roughnessMap: roughTex, bumpMap: roughTex, bumpScale: 0.042 };
   }
 
   function createWallTexture(mainHex, stripeHex, corrugated = false) {
@@ -2054,14 +2056,48 @@ window.addEventListener('load', () => {
     return { map: mapTex, roughnessMap: roughTex };
   }
 
-  const floorConcrete = createConcreteFloorMaps('#555d69', '#343b45');
-  const floorWarehouseBlue = createConcreteFloorMaps('#26457a', '#172554', '#60a5fa');
-  const floorWarehouseRed = createConcreteFloorMaps('#7a262c', '#450a0a', '#f87171');
-  const floorCyber = createConcreteFloorMaps('#172136', '#0e7490', '#22d3ee');
-  const floorPier = createConcreteFloorMaps('#656f7b', '#3f4752', '#eab308');
+  const floorConcrete = createConcreteFloorMaps('#555d69', '#343b45', null, '#646464');
+  const floorWarehouseBlue = createConcreteFloorMaps('#26457a', '#172554', '#60a5fa', '#666666');
+  const floorWarehouseRed = createConcreteFloorMaps('#7a262c', '#450a0a', '#f87171', '#666666');
+  const floorCyber = createConcreteFloorMaps('#172136', '#0e7490', '#22d3ee', '#3e3e3e');
+  const floorPier = createConcreteFloorMaps('#656f7b', '#3f4752', '#eab308', '#545454');
   const floorSnow = createSnowFloorMaps(false);
   const floorPierSnow = createSnowFloorMaps(true);
   const floorSand = createSandFloorMaps();
+
+  const floorStripeTex = makePixelTex(pxCanvas((ctx, s) => {
+    ctx.fillStyle = '#eab308'; ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = '#334155';
+    for (let y = 0; y < s; y += 16) ctx.fillRect(0, y, s, 6);
+  }), 1, 8);
+  const tireTrackTex = makePixelTex(pxCanvas((ctx, s) => {
+    ctx.fillStyle = '#29303b'; ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = '#181c24';
+    for (let y = 0; y < s; y += 8) {
+      ctx.fillRect(8, y, 16, 4); ctx.fillRect(40, y + 3, 16, 4);
+    }
+  }), 1, 6);
+  const cyberCableTex = makePixelTex(pxCanvas((ctx, s) => {
+    ctx.fillStyle = '#0c1322'; ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(6, 0, 52, s);
+    ctx.fillStyle = '#22d3ee'; ctx.fillRect(20, 0, 5, s); ctx.fillRect(39, 0, 5, s);
+    ctx.fillStyle = '#a855f7'; ctx.fillRect(30, 0, 4, s);
+  }), 1, 6);
+  const wetSteelLaneTex = makePixelTex(pxCanvas((ctx, s) => {
+    ctx.fillStyle = '#2c3645'; ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 16) {
+      ctx.fillStyle = '#1e2632'; ctx.fillRect(0, y, s, 2);
+      ctx.fillStyle = 'rgba(186,230,253,0.18)'; ctx.fillRect(10, y + 4, 14, 2); ctx.fillRect(38, y + 10, 14, 2);
+    }
+  }), 2, 10);
+  const canyonGravelTex = makePixelTex(pxCanvas((ctx, s) => {
+    ctx.fillStyle = '#b46f3d'; ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 240; i++) {
+      const x = (i * 37) % s, y = (i * 53) % s;
+      ctx.fillStyle = i % 3 === 0 ? '#7c3f1c' : (i % 3 === 1 ? '#dca26a' : '#965127');
+      ctx.fillRect(x, y, 2, 2);
+    }
+  }), 4, 8);
 
   const wallIndustrial = createWallTexture('#3c4758', '#eab308', true);
   const wallCyber = createWallTexture('#172236', '#22d3ee', false);
@@ -2254,9 +2290,9 @@ window.addEventListener('load', () => {
     return { obb: true, cx: x, cz: z, halfW: w / 2, halfD: d / 2, angle, cosA: Math.cos(angle), sinA: Math.sin(angle), minY, topY, disabled: false, ...extra };
   }
   const groundAoMat = new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.32, depthWrite: false });
-  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.86, metalness: 0.04 });
+  const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6ff, roughness: 0.62, metalness: 0.08, envMapIntensity: 1.15 });
   function addBox(w, h, d, x, y, z, color, isCollider = true, castShadow = true, receiveShadow = true, extraMat = {}, radarStyle = null, rotY = 0, colExtra = {}) {
-    const matCfg = { color, roughness: 0.72, metalness: 0.16, ...extraMat };
+    const matCfg = { color, roughness: 0.68, metalness: 0.18, envMapIntensity: 1.25, ...extraMat };
     if (matCfg.map && !matCfg.bumpMap && matCfg.map.userData && matCfg.map.userData.bumpSrc) {
       const bm = matCfg.map.userData.bumpSrc;
       const rx = matCfg.map.repeat.x, ry = matCfg.map.repeat.y;
@@ -2568,6 +2604,59 @@ window.addEventListener('load', () => {
     return mesh;
   }
 
+  const _puddleGeo = new THREE.CircleGeometry(1, 14);
+  function addFloorOverlay(w, d, x, y, z, matCfg, rotY = 0) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({ roughness: 0.48, metalness: 0.25, envMapIntensity: 1.35, polygonOffset: true, polygonOffsetFactor: -1, ...matCfg })
+    );
+    m.rotation.x = -Math.PI / 2;
+    if (rotY) m.rotation.z = rotY;
+    m.position.set(x, y + 0.014, z);
+    m.receiveShadow = true;
+    arenaGroup.add(m);
+    return m;
+  }
+  function addGlossyPuddle(rx, rz, x, y, z, colorHex = 0x0f172a, opacity = 0.78) {
+    const m = new THREE.Mesh(
+      _puddleGeo,
+      new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.06, metalness: 0.74, envMapIntensity: 1.85, transparent: true, opacity, depthWrite: false })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.scale.set(rx, rz, 1);
+    m.position.set(x, y + 0.016, z);
+    m.receiveShadow = true;
+    arenaGroup.add(m);
+    return m;
+  }
+  function addSnowBank(w, h, d, x, y, z, rotY = 0) {
+    const g = new THREE.CylinderGeometry(w * 0.32, w * 0.5, h, 7);
+    const m = new THREE.Mesh(g, snowCapMat);
+    m.scale.set(1, 1, d / Math.max(0.1, w));
+    m.position.set(x, y + h * 0.46, z);
+    if (rotY) m.rotation.y = rotY;
+    m.receiveShadow = true;
+    arenaGroup.add(m);
+    return m;
+  }
+  function addSandDuneStrip(w, d, x, y, z, amp = 0.85, seed = 0, mat = null) {
+    const g = new THREE.PlaneGeometry(w, d, 8, 12);
+    g.rotateX(-Math.PI / 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i), pz = pos.getZ(i);
+      const edgeFade = Math.max(0, 1 - Math.pow(Math.abs(px) / (w * 0.52), 2)) * Math.max(0, 1 - Math.pow(Math.abs(pz) / (d * 0.52), 2));
+      const h = (0.55 + 0.45 * Math.sin(px * 0.28 + pz * 0.16 + seed) * Math.cos(pz * 0.12 - seed * 0.5)) * amp * edgeFade;
+      pos.setY(i, h);
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat || new THREE.MeshStandardMaterial({ map: cloneTexRepeat(floorSand.map, 4, 6), bumpMap: cloneTexRepeat(floorSand.roughnessMap, 4, 6), bumpScale: 0.055, roughness: 0.78, metalness: 0.05 }));
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    arenaGroup.add(m);
+    return m;
+  }
+
   function buildArenaMap(mapId) {
     clearGroup(arenaGroup); clearGroup(solidCoverGroup); clearGroup(ultraOnlyGroup);
     colliders = []; rampZones = []; jumpPads = []; blastDoors = []; destructibles = []; explosiveBarrels = []; oilSlicks = []; radarFeatures = [];
@@ -2667,6 +2756,14 @@ window.addEventListener('load', () => {
 
       addBarrelAndOil(-9.2, 0.8, 14.0, false); addBarrelAndOil(15.5, 0.8, -16.5, false);
 
+      // Multi-Layer Floor Skins: Forklift Tire Tracks, Safety Lane Stripes & Glossy Wet/Oil Puddles
+      addFloorOverlay(2.6, 16, -12.0, 0.8, 0, { map: cloneTexRepeat(tireTrackTex, 1, 5), roughness: 0.36, transparent: true, opacity: 0.82 });
+      addFloorOverlay(2.6, 16, 12.0, 0.8, 0, { map: cloneTexRepeat(tireTrackTex, 1, 5), roughness: 0.36, transparent: true, opacity: 0.82 });
+      [-7.1, 7.1].forEach(lx => addFloorOverlay(0.45, 28, lx, 0.8, 0, { map: cloneTexRepeat(floorStripeTex, 1, 10), roughness: 0.34 }));
+      addGlossyPuddle(2.4, 1.7, -8.2, 0.8, 14.8, 0x0b1220, 0.84);
+      addGlossyPuddle(2.2, 1.6, 14.2, 0.8, -15.8, 0x172536, 0.78);
+      addGlossyPuddle(2.5, 1.9, 1.8, 0.0, 4.8, 0x1e293b, 0.76);
+
       // Visual Polish: Overhead Industrial Steel Trusses & Suspended Warm Bay Lamp Halos
       [-20, -6, 6, 20].forEach(tz => {
         addBox(W + 1, 0.45, 0.55, 0, 9.6, tz, 0x1e293b, false, false, false, { metalness: 0.72, roughness: 0.36 });
@@ -2692,6 +2789,14 @@ window.addEventListener('load', () => {
       addBox(W, 2.0, 16, 0, 1.0, 30, 0xffffff, true, false, true, { map: cloneTexRepeat(cyberDeckTex, 10, 3) }, 'rgba(2,132,199,0.22)');
       addBox(8.0, 2.0, 44, -22, 1.0, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(cyberDeckTex, 2, 10) }, 'rgba(14,165,233,0.28)');
       addBox(8.0, 2.0, 44, 22, 1.0, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(cyberDeckTex, 2, 10) }, 'rgba(14,165,233,0.28)');
+
+      // Cyber Multi-Layer Floor Skins: Brushed Chrome Inlays, Sub-Floor Cable Channels & Glossy Coolant Sheen
+      addFloorOverlay(2.4, 34, -20.5, 2.0, 0, { map: cloneTexRepeat(cyberCableTex, 1, 7), roughness: 0.24, metalness: 0.68 });
+      addFloorOverlay(2.4, 34, 20.5, 2.0, 0, { map: cloneTexRepeat(cyberCableTex, 1, 7), roughness: 0.24, metalness: 0.68 });
+      addFloorOverlay(10.0, 5.0, 0, 2.0, 29.0, { color: 0x334155, roughness: 0.20, metalness: 0.82 });
+      addFloorOverlay(10.0, 5.0, 0, 2.0, -29.0, { color: 0x334155, roughness: 0.20, metalness: 0.82 });
+      addGlossyPuddle(2.6, 2.0, -10.5, 0.0, 11.5, 0x0e7490, 0.66);
+      addGlossyPuddle(2.6, 2.0, 10.5, 0.0, -11.5, 0x0e7490, 0.66);
 
       // Stepped Spawn Cover (at least 2+ exits per base)
       addBox(5.5, 1.5, 1.6, 0, 2.75, 25.5, 0x60a5fa, true, true, true, { map: cloneTexRepeat(wallCyber, 2, 1) }, 'rgba(2,132,199,0.9)');
@@ -2792,11 +2897,17 @@ window.addEventListener('load', () => {
       addBox(W, 2.4, 19, 0, 1.2, 32.5, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 12, 4) }, 'rgba(2,132,199,0.2)');
       addBox(18.5, 2.4, 46, -18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 4, 10) }, 'rgba(71,85,105,0.25)');
       addBox(18.5, 2.4, 46, 18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPierSnow.map, 4, 10) }, 'rgba(71,85,105,0.25)');
-      // Sculpted Snow Drifts along Harbor Edges & Container Corners
-      [[-24, 39, 7, 4], [24, -39, 7, 4], [-25, -8, 4, 9], [25, 10, 4, 8], [-12, 24, 5, 2.5], [12, -24, 5, 2.5]].forEach(([sx, sz, sw, sd]) => {
-        const sdM = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.22, sd), snowCapMat);
-        sdM.position.set(sx, 2.5, sz); sdM.receiveShadow = true; arenaGroup.add(sdM);
+      // Multi-Layer Winter Harbor: Wet-Steel Wheel Lanes, Sculpted 3D Snowbanks & Glossy Ice Puddles
+      addFloorOverlay(4.2, 40, 17.5, 2.4, 0, { map: cloneTexRepeat(wetSteelLaneTex, 1, 8), roughness: 0.20, metalness: 0.65 });
+      addFloorOverlay(32, 4.2, 0, 2.4, 29.0, { map: cloneTexRepeat(wetSteelLaneTex, 1, 6), roughness: 0.20, metalness: 0.65 }, Math.PI / 2);
+      addFloorOverlay(32, 4.2, 0, 2.4, -29.0, { map: cloneTexRepeat(wetSteelLaneTex, 1, 6), roughness: 0.20, metalness: 0.65 }, Math.PI / 2);
+      [[-24, 39, 5.4, 0.55, 3.8], [24, -39, 5.4, 0.55, 3.8], [-25, -8, 3.8, 0.52, 7.6], [25, 10, 3.8, 0.52, 7.2], [-12, 24, 4.4, 0.42, 2.8], [12, -24, 4.4, 0.42, 2.8]].forEach(([sx, sz, sw, sh, sd]) => {
+        addSnowBank(sw, sh, sd, sx, 2.4, sz);
       });
+      addGlossyPuddle(2.8, 2.1, 14.5, 2.4, 8.5, 0xcbe7ff, 0.72);
+      addGlossyPuddle(2.4, 1.8, -6.5, 2.4, 31.5, 0xcbe7ff, 0.72);
+      addGlossyPuddle(2.4, 1.8, 6.5, 2.4, -31.5, 0xcbe7ff, 0.72);
+      addGlossyPuddle(2.2, 1.7, 19.5, 2.4, -13.0, 0xbfe3ff, 0.68);
 
       // Dry-Dock Basin Water Floor & Hazard Rim + GLB Crates + Pit-Escape Ramps + Jump Pads
       const dockWater = cloneTexRepeat(harborWaterTex, 4, 10);
@@ -2925,19 +3036,25 @@ window.addEventListener('load', () => {
       addBox(1, 13.0, L + 2, -spec.halfW - 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
       addBox(1, 13.0, L + 2, spec.halfW + 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
 
-      // Outer Desert Sand Horizon & Distant Canyon Mesa Silhouettes
+      // Outer Desert Sand Horizon & Distant Canyon Mesa Silhouettes + 3D Displaced Sand Dunes
       const outerSand = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), sandTopMat);
       outerSand.rotation.x = -Math.PI / 2; outerSand.position.y = -0.3; arenaGroup.add(outerSand);
       [[-52, -30, 18, 22, 32], [-54, 26, 20, 18, 36], [52, -24, 18, 24, 34], [54, 30, 22, 19, 30], [0, -76, 44, 22, 16], [0, 76, 44, 22, 16]].forEach(([mx, mz, mw, mh, md]) => {
         const mesa = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, md), sandSideMat);
         mesa.position.set(mx, mh * 0.45, mz); arenaGroup.add(mesa);
       });
+      // Sculpted Undulating 3D Sand Dunes along Rim Edges & Inner Oasis Banks (never blocking paths)
+      addSandDuneStrip(7.5, 48, -28.5, 4.38, 0, 0.72, 1.1, sandTopMat);
+      addSandDuneStrip(7.5, 48, 28.5, 4.38, 0, 0.72, 3.7, sandTopMat);
+      addSandDuneStrip(14, 20, -24, 2.18, 43, 0.52, 2.3, sandTopMat);
+      addSandDuneStrip(14, 20, 24, 2.18, -43, 0.52, 4.9, sandTopMat);
 
       // Tier 0: Sunken Oasis Riverbed Gorge (y=0.0) & Central Oasis Island with Real GLB Palm Trees + Solid Trunk Colliders
       const oTex = cloneTexRepeat(oasisWaterTex, 3, 10);
       animatedTexList.push({ tex: oTex, speedY: 0.14 });
       addBox(18.5, 0.06, 68, 0, 0.03, 0, 0xffffff, false, false, false, { map: oTex, roughness: 0.18 });
       addBox(7.2, 0.45, 7.2, 0, 0.225, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(floorSand.map, 2, 2) }, 'rgba(217,119,6,0.65)');
+      addGlossyPuddle(4.8, 3.2, 0, 0.04, 0, 0x0e7490, 0.48);
       [[-2.7, -2.7, 0.4], [2.7, 2.7, 2.1]].forEach(([px, pz, rot]) => {
         const glbPalm = createGlbFittedProp('./models/props/tree_palm.glb', 3.4, 5.2, 3.4, rot);
         if (glbPalm) {
@@ -2954,11 +3071,15 @@ window.addEventListener('load', () => {
         colliders.push(makeObbCollider(px, pz, 0.85, 0.85, 0.45, 5.25, 0, { hitMesh: pHit }));
       });
 
-      // Tier 1: Spawn Forts & Switchback Mid Terraces (y=2.2) with sand/paver tops + cliff sides
+      // Tier 1: Spawn Forts & Switchback Mid Terraces (y=2.2) with sand/paver tops + cliff sides + gravel trail overlays
       addTerrace(W, 2.2, 18, 0, 1.1, -43, fortTopMat, fortSideMat, 'rgba(185,28,28,0.25)');
       addTerrace(W, 2.2, 18, 0, 1.1, 43, ruinTopMat, ruinSideMat, 'rgba(37,99,235,0.25)');
       addTerrace(9.0, 2.2, 68, -15.5, 1.1, 0, sandTopMat, sandSideMat, 'rgba(180,83,9,0.28)');
       addTerrace(9.0, 2.2, 68, 15.5, 1.1, 0, sandTopMat, sandSideMat, 'rgba(180,83,9,0.28)');
+      addFloorOverlay(3.6, 56, -15.5, 2.2, 0, { map: cloneTexRepeat(canyonGravelTex, 1, 10), roughness: 0.78 });
+      addFloorOverlay(3.6, 56, 15.5, 2.2, 0, { map: cloneTexRepeat(canyonGravelTex, 1, 10), roughness: 0.78 });
+      addFloorOverlay(14, 5.0, 0, 2.2, 41, { map: cloneTexRepeat(canyonGravelTex, 4, 2), roughness: 0.74, transparent: true, opacity: 0.65 });
+      addFloorOverlay(14, 5.0, 0, 2.2, -41, { map: cloneTexRepeat(canyonGravelTex, 4, 2), roughness: 0.74, transparent: true, opacity: 0.65 });
 
       // Red Cliff Fort (North -Z) & Blue Sandstone Ruins (South +Z) Cover Walls
       addBox(7.0, 2.8, 1.6, -7.5, 3.6, -38, 0xffffff, true, true, true, { map: cloneTexRepeat(redFortTex, 2, 1) }, 'rgba(185,28,28,0.85)');
@@ -3246,6 +3367,10 @@ window.addEventListener('load', () => {
     ['idle', 'run', 'crouch', 'shoot', 'death'].forEach(k => {
       if (glbClips[k]) actions[k] = mixer.clipAction(glbClips[k]);
     });
+    if (actions.crouch) {
+      actions.crouch.setLoop(THREE.LoopOnce, 1);
+      actions.crouch.clampWhenFinished = true;
+    }
     if (actions.idle) actions.idle.play();
     u.glbHolder = glbHolder;
     u.glbSkinMat = mat;
@@ -3254,6 +3379,18 @@ window.addEventListener('load', () => {
     u.mixer = mixer;
     u.animActions = actions;
     u.activeClipKey = 'idle';
+    u.glbBones = {
+      hipsCtrl: clone.getObjectByName('HipsCtrl'),
+      upperChest: clone.getObjectByName('UpperChest'),
+      rightArm: clone.getObjectByName('RightArm'),
+      rightForeArm: clone.getObjectByName('RightForeArm'),
+      rightHand: clone.getObjectByName('RightHand'),
+      leftArm: clone.getObjectByName('LeftArm'),
+      leftForeArm: clone.getObjectByName('LeftForeArm'),
+      leftHand: clone.getObjectByName('LeftHand'),
+      leftUpLeg: clone.getObjectByName('LeftUpLeg'),
+      rightUpLeg: clone.getObjectByName('RightUpLeg')
+    };
     return true;
   }
 
@@ -3345,6 +3482,20 @@ window.addEventListener('load', () => {
     if (m.userData.glbSkinMat) { m.userData.glbSkinMat.emissive.setHex(hex); m.userData.glbSkinMat.emissiveIntensity = isEnemyHit ? 1.15 : 0.72; }
   }
   function updateCharacterHitFlash(m, dt) { if (m.userData.hitFlashTimer > 0) { m.userData.hitFlashTimer -= dt; if (m.userData.hitFlashTimer <= 0) clearCharacterHitFlash(m); } }
+  const _boneW = new THREE.Vector3(), _boneT = new THREE.Vector3(), _boneDir = new THREE.Vector3(), _boneParQ = new THREE.Quaternion(), _boneUp = new THREE.Vector3(0, 1, 0);
+  function pointBoneYToLocalTarget(bone, rootMesh, localX, localY, localZ) {
+    if (!bone || !bone.parent) return;
+    bone.parent.updateMatrixWorld(true);
+    _boneT.set(localX, localY, localZ).applyMatrix4(rootMesh.matrixWorld);
+    bone.getWorldPosition(_boneW);
+    _boneDir.subVectors(_boneT, _boneW);
+    if (_boneDir.lengthSq() < 1e-6) return;
+    _boneDir.normalize();
+    bone.parent.getWorldQuaternion(_boneParQ);
+    _boneDir.applyQuaternion(_boneParQ.invert()).normalize();
+    bone.quaternion.setFromUnitVectors(_boneUp, _boneDir);
+  }
+
   function animateCharacterLegs(m, sr, t, dt = 0.016, isCrouching = false) {
     const u = m.userData;
     const targetSpd = Math.min(1, Math.max(0, sr));
@@ -3352,7 +3503,7 @@ window.addEventListener('load', () => {
     u.strideBlend = (u.strideBlend || 0) + (targetSpd - (u.strideBlend || 0)) * lerpK;
     u.stridePhase = (u.stridePhase || 0) + dt * (4.2 + 9.2 * u.strideBlend);
     u.crouchSmooth = (u.crouchSmooth || 0) + ((isCrouching ? 1 : 0) - (u.crouchSmooth || 0)) * lerpK;
-    m.scale.y = 1 - 0.32 * u.crouchSmooth;
+    m.scale.y = 1.0;
 
     if (u.mixer && u.animActions) {
       const nextKey = isCrouching && u.animActions.crouch ? 'crouch' : (targetSpd > 0.25 && u.animActions.run ? 'run' : 'idle');
@@ -3363,37 +3514,71 @@ window.addEventListener('load', () => {
         u.activeClipKey = nextKey;
       }
       u.mixer.update(dt);
+      if (isCrouching && targetSpd > 0.15 && u.glbBones) {
+        const cw = Math.sin(u.stridePhase) * 0.28 * u.strideBlend;
+        if (u.glbBones.leftUpLeg) u.glbBones.leftUpLeg.rotation.x += cw;
+        if (u.glbBones.rightUpLeg) u.glbBones.rightUpLeg.rotation.x -= cw;
+      }
     }
 
     const sw = Math.sin(u.stridePhase) * 0.62 * u.strideBlend;
-    u.leftLeg.rotation.x = sw;
-    u.rightLeg.rotation.x = -sw;
-    if (u.leftArmPivot) u.leftArmPivot.rotation.x = -sw * 0.36;
-    if (u.rightArmPivot) u.rightArmPivot.rotation.x = sw * 0.14;
+    u.leftLeg.rotation.x = sw + 0.52 * u.crouchSmooth;
+    u.rightLeg.rotation.x = -sw - 0.44 * u.crouchSmooth;
+    u.leftLeg.position.y = 0.88 - 0.28 * u.crouchSmooth;
+    u.rightLeg.position.y = 0.88 - 0.28 * u.crouchSmooth;
+    if (u.leftArmPivot) u.leftArmPivot.rotation.x = -0.78 - sw * 0.15;
+    if (u.rightArmPivot) u.rightArmPivot.rotation.x = -0.82 + sw * 0.10;
     if (u.upperBody) {
       const bob = Math.abs(Math.cos(u.stridePhase)) * 0.042 * u.strideBlend + Math.sin(t * 2.4) * 0.011 * (1 - u.strideBlend);
-      u.upperBody.position.y = bob;
+      const crouchDrop = (u.glbHolder ? 0.28 : 0.34) * u.crouchSmooth;
+      u.upperBody.position.y = bob - crouchDrop;
       u.upperBody.rotation.x = -0.065 * u.strideBlend - 0.12 * u.crouchSmooth;
+    }
+    applyGlbTwoHandGrip(m);
+  }
+  function applyGlbTwoHandGrip(m) {
+    const u = m.userData, h = u.gunHolder;
+    if (!h || !u.glbHolder || !u.glbBones || !m.visible) return;
+    m.updateMatrixWorld(true);
+    const b = u.glbBones;
+    const cDrop = 0.28 * (u.crouchSmooth || 0);
+    const kick = u.gunKickZ || 0;
+    const isSidearm = Boolean(WEAPONS[u.weaponType]?.isSidearm);
+    const isRel = Boolean(u.lastIsReloading);
+    const gx = h.position.x, gy = 1.07 - cDrop - (u.swapDip || 0) * 0.25;
+    if (b.rightArm && b.rightForeArm) {
+      pointBoneYToLocalTarget(b.rightArm, m, 0.30, 0.90 - cDrop, -0.05);
+      pointBoneYToLocalTarget(b.rightForeArm, m, gx, gy - 0.02, -0.22 + kick);
+    }
+    if (b.leftArm && b.leftForeArm) {
+      const magDip = isRel ? -0.24 - 0.04 * Math.sin((u.animTime || 0) * 8.5) : 0;
+      const fx = isSidearm ? gx - 0.02 : gx - 0.06;
+      const fz = isSidearm ? -0.26 + kick : -0.45 + kick;
+      pointBoneYToLocalTarget(b.leftArm, m, -0.19, 0.88 - cDrop + magDip * 0.5, -0.20);
+      pointBoneYToLocalTarget(b.leftForeArm, m, fx, gy - 0.01 + magDip, fz);
     }
   }
   function animateWeaponPose(m, isReloading, dt) {
     const u = m.userData, h = u.gunHolder; if (!h) return;
     u.animTime = (u.animTime || 0) + dt;
+    u.lastIsReloading = Boolean(isReloading);
     const decay = Math.exp(-16 * dt);
     u.gunKickZ *= decay;
     u.gunKickPitch = (u.gunKickPitch || 0) * decay;
     u.swapDip = (u.swapDip || 0) * Math.exp(-11 * dt);
     const sb = u.strideBlend || 0, sp = u.stridePhase || 0;
-    const swayX = Math.sin(sp * 0.5) * 0.016 * sb;
-    const swayY = Math.abs(Math.cos(sp)) * 0.018 * sb + Math.sin(u.animTime * 2.1) * 0.005 * (1 - sb);
-    h.position.x = 0.24 + swayX;
-    h.position.y = 1.16 - u.swapDip * 0.45 + swayY;
-    h.position.z = -0.22 + u.gunKickZ;
+    const isSidearm = Boolean(WEAPONS[u.weaponType]?.isSidearm);
+    const swayX = Math.sin(sp * 0.5) * 0.014 * sb;
+    const swayY = Math.abs(Math.cos(sp)) * 0.016 * sb + Math.sin(u.animTime * 2.1) * 0.005 * (1 - sb);
+    h.position.x = (isSidearm ? 0.15 : 0.17) + swayX;
+    h.position.y = 1.09 - u.swapDip * 0.45 + swayY;
+    h.position.z = (isSidearm ? -0.35 : -0.33) + u.gunKickZ;
     const kLerp = 1 - Math.exp(-15 * dt);
-    const tgtRx = (isReloading ? 0.65 + Math.sin(u.animTime * 8.5) * 0.09 : 0) + u.gunKickPitch - u.swapDip * 0.7;
-    const tgtRz = isReloading ? -0.48 : 0;
+    const tgtRx = (isReloading ? 0.62 + Math.sin(u.animTime * 8.5) * 0.09 : 0) + u.gunKickPitch - u.swapDip * 0.7;
+    const tgtRz = isReloading ? -0.44 : 0;
     h.rotation.x += (tgtRx - h.rotation.x) * kLerp;
     h.rotation.z += (tgtRz - h.rotation.z) * kLerp;
+    applyGlbTwoHandGrip(m);
   }
 
   // ==================== PLAYER & MULTIPLAYER SYNC ====================
@@ -4833,6 +5018,23 @@ window.addEventListener('load', () => {
       showMechBanner('🛡️ SHIELD DROPPED (WEAPONS HOT)', '#f59e0b');
     }
   }
+  function getPostureRecoilFactors(gunKey = getActiveGunState()?.gun) {
+    const isCrouch = Boolean(player.isCrouching);
+    const peek = player.peekDir || 0;
+    const isScoped = Boolean(player.isScoped);
+    const crouchPitch = isCrouch ? (gunKey === 'M249' ? 0.45 : 0.60) : 1.0;
+    const crouchYaw = isCrouch ? (gunKey === 'M249' ? 0.45 : 0.62) : 1.0;
+    const peekPitch = peek !== 0 ? 0.88 : 1.0;
+    const peekYaw = peek !== 0 ? 1.24 : 1.0;
+    const scopeMult = isScoped ? 0.85 : 1.0;
+    const spreadMult = (isCrouch ? 0.72 : 1.0) * (peek !== 0 ? 0.88 : 1.0) * (isScoped ? 0.55 : 1.0);
+    return {
+      pitchMult: crouchPitch * peekPitch * scopeMult,
+      yawMult: crouchYaw * peekYaw * scopeMult,
+      yawBias: peek * 0.28,
+      spreadMult
+    };
+  }
   function shootSingleRound(gs, w) {
     if (!matchActive || gs.mag <= 0) return false;
     const perk = getActivePerk();
@@ -4845,11 +5047,11 @@ window.addEventListener('load', () => {
     addCameraShake(w.shake); updateHUD(); playWeaponSound(w.sound);
 
     const ch = document.getElementById('crosshair'); ch.classList.add('bloom'); setTimeout(() => ch.classList.remove('bloom'), 90);
-    const cf = player.isCrouching ? 0.65 : 1.0, sf = player.isScoped ? 0.85 : 1.0;
-    player.pitch = Math.min(1.05, player.pitch + w.recoilPitch * cf * sf * perk.recoilMult);
-    player.yaw += (Math.random() - 0.5) * w.recoilYaw * cf * perk.recoilMult;
+    const pr = getPostureRecoilFactors(gs.gun);
+    player.pitch = Math.min(1.05, player.pitch + w.recoilPitch * pr.pitchMult * perk.recoilMult);
+    player.yaw += ((Math.random() - 0.5) * pr.yawMult + pr.yawBias * pr.yawMult) * w.recoilYaw * perk.recoilMult;
 
-    const effSpread = w.spread * perk.spreadMult;
+    const effSpread = w.spread * pr.spreadMult * perk.spreadMult;
     const maxRange = MAP_SPECS[selectedMapId].maxRange;
     const usingFreeLook = Math.abs(player.freeLookYaw) > 0.002 || Math.abs(player.freeLookPitch) > 0.002;
     for (let p = 0; p < (w.pellets || 1); p++) {
@@ -6721,6 +6923,7 @@ window.addEventListener('load', () => {
 
       player.peekSmooth += (player.peekDir - player.peekSmooth) * (1 - Math.exp(-13 * dt));
       player.mesh.userData.upperBody.rotation.z = -player.peekSmooth * 0.28; player.mesh.userData.upperBody.position.x = player.peekSmooth * 0.24;
+      if (player.mesh.userData.glbHolder) { player.mesh.userData.glbHolder.rotation.z = -player.peekSmooth * 0.18; player.mesh.userData.glbHolder.position.x = player.peekSmooth * 0.16; }
       const SCOPES_FOV = { IRON: 52, RED_DOT: 44, X2: 34, X4: 22, X6: 16 };
       const targetScopeFov = player.isScoped ? (SCOPES_FOV[getActiveGunState().scope] || getCurrentWeaponSpec().fov) : 65;
       const adsRate = 16 * (getActivePerk().swapSpeed || 1.0);
@@ -6918,7 +7121,7 @@ window.addEventListener('load', () => {
       empActive, empTimer, laserBridges, craneBridges, rollingCarts, ropeBridges, steamVents,
       player, bots, remotePeers, MAP_SPECS, renderCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
       currentNetPingMs, isHosting, wsOpen: Boolean(wsSocket && wsSocket.readyState === WebSocket.OPEN),
-      glbReady, profile, matchStats, pingMarkersCount: pingMarkers.length
+      glbReady, profile, matchStats, pingMarkersCount: pingMarkers.length, WEAPONS
     }),
     actions: {
       triggerBridgeSwitch, damageDestructible, damageRopeBridge, damageEmpCore,
@@ -6926,7 +7129,7 @@ window.addEventListener('load', () => {
       getSurfaceHeightAt, hasLowCeilingAbove, buildArenaMap, fireWeapon, switchGunSlot, selectThrowable,
       setPlayerPerk, applyGyroForFrame, calibrateGyroscope, connectHotspotRelay, disconnectHotspotClient,
       triggerEnemyPing, receiveTeamPingMark, showMatchResults, setScoped, playWeaponSound, playHeadshotPing,
-      playSpatialFootstep, flashCharacterHit,
+      playSpatialFootstep, flashCharacterHit, getPostureRecoilFactors, setPeekState,
       renderOverview: (x, y, z, lx, ly, lz) => {
         camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); camera.updateMatrixWorld();
         renderer.render(scene, camera);
