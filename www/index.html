@@ -350,10 +350,21 @@
   #lowHpVignette, #hitFlashOverlay, #scopeOverlay { position: fixed; inset: 0; pointer-events: none; }
   #lowHpVignette { z-index: 7; opacity: 0; background: radial-gradient(circle at center, transparent 48%, rgba(220, 38, 38, 0.72) 100%); transition: opacity 0.2s; }
   #hitFlashOverlay { z-index: 8; opacity: 0; background: radial-gradient(circle at center, transparent 55%, rgba(239, 68, 68, 0.55) 100%); transition: opacity 0.14s; }
-  #scopeOverlay { z-index: 9; background: radial-gradient(circle at center, transparent 28%, rgba(2, 6, 23, 0.93) 35%); }
-  #scopeOverlay::before, #scopeOverlay::after { content: ''; position: absolute; background: rgba(56, 189, 248, 0.45); }
-  #scopeOverlay::before { top: 50%; left: 22%; right: 22%; height: 1px; }
-  #scopeOverlay::after { left: 50%; top: 15%; bottom: 15%; width: 1px; }
+  #scopeOverlay { z-index: 9; display: flex; align-items: center; justify-content: center; }
+  #scopeOverlay.mode-sniper {
+    background: radial-gradient(circle closest-side at center, rgba(56, 189, 248, 0.04) 0%, transparent 66%, rgba(2, 6, 23, 0.96) 74%);
+  }
+  #scopeOverlay.mode-holo {
+    background: radial-gradient(circle closest-side at center, transparent 62%, rgba(2, 6, 23, 0.36) 100%);
+  }
+  .scope-lens-sniper { position: relative; width: 74vmin; height: 74vmin; display: flex; align-items: center; justify-content: center; }
+  .scope-lens-holo { position: relative; display: flex; align-items: center; justify-content: center; }
+  .scope-badge {
+    position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
+    background: rgba(9, 14, 24, 0.85); border: 1px solid rgba(56, 189, 248, 0.5);
+    color: #38bdf8; font-size: 9px; font-weight: 900; letter-spacing: 0.9px; padding: 2px 8px; border-radius: 8px; white-space: nowrap;
+  }
+  .scope-lens-sniper .scope-badge { bottom: 6%; border-color: rgba(250, 204, 21, 0.6); color: #facc15; }
 
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 12; }
   #topCenterCluster { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -369,15 +380,15 @@
   #airdropBanner { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, rgba(234,88,12,0.9), rgba(245,158,11,0.92)); color: #090e17; font-size: 12px; font-weight: 900; padding: 5px 16px; border-radius: 16px; letter-spacing: 0.8px; z-index: 25; }
   #spawnShieldBadge { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: rgba(14, 165, 233, 0.28); border: 1px solid #38bdf8; color: #bae6fd; font-size: 10px; font-weight: 700; padding: 2px 10px; border-radius: 10px; }
 
-  #crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; pointer-events: none; transition: width 0.06s, height 0.06s; }
+  #crosshair { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; pointer-events: none; transition: width 0.06s, height 0.06s; }
   #crosshair.scoped { width: 14px; height: 14px; }
-  #crosshair.bloom { width: 42px; height: 42px; }
-  .ch-tick { position: absolute; background: rgba(255, 255, 255, 0.94); box-shadow: 0 0 3px rgba(0,0,0,0.9); }
+  #crosshair.bloom { width: 40px; height: 40px; }
+  .ch-tick { position: absolute; background: rgba(255, 255, 255, 0.96); outline: 1px solid rgba(2, 6, 23, 0.85); box-shadow: 0 0 4px rgba(0,0,0,0.95); border-radius: 1px; }
   .ch-top { width: 2px; height: 7px; left: 50%; top: 0; transform: translateX(-50%); }
   .ch-bot { width: 2px; height: 7px; left: 50%; bottom: 0; transform: translateX(-50%); }
   .ch-left { height: 2px; width: 7px; top: 50%; left: 0; transform: translateY(-50%); }
   .ch-right { height: 2px; width: 7px; top: 50%; right: 0; transform: translateY(-50%); }
-  .ch-dot { width: 3px; height: 3px; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #38bdf8; }
+  .ch-dot { width: 3.5px; height: 3.5px; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #22d3ee; outline: 1px solid rgba(2, 6, 23, 0.9); box-shadow: 0 0 5px rgba(34, 211, 238, 0.85); }
 
   #hitmarker { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; transform: translate(-50%, -50%) rotate(45deg); opacity: 0; pointer-events: none; transition: opacity 0.09s; }
   #hitmarker::before, #hitmarker::after { content: ''; position: absolute; background: var(--hm-color, #ffffff); box-shadow: 0 0 6px var(--hm-color, #ffffff); }
@@ -1123,6 +1134,7 @@ window.addEventListener('load', () => {
     './sfx/laserLarge_000.ogg', './sfx/laserSmall_000.ogg', './sfx/explosionCrunch_000.ogg',
     './sfx/impactGlass_heavy_001.ogg', './sfx/impactMetal_heavy_001.ogg', './sfx/switch_001.ogg',
     './sfx/confirmation_001.ogg', './sfx/confirmation_002.ogg', './sfx/click_001.ogg',
+    './sfx/lowFrequency_explosion_000.ogg', './sfx/switch_001.ogg',
     './sfx/footstep_concrete_000.ogg', './sfx/footstep_wood_000.ogg',
     './voice over/deathmatch.ogg', './voice over/fight.ogg', './voice over/multi_kill.ogg',
     './voice over/you_win.ogg', './voice over/you_lose.ogg', './voice over/flawless_victory.ogg'
@@ -1137,15 +1149,54 @@ window.addEventListener('load', () => {
       osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + dur + 0.01);
     } catch (e) {}
   }
+  let ballisticNoiseBuf = null;
+  function playBallisticCrack(centerHz = 1600, dur = 0.13, vol = 0.18) {
+    try {
+      const ctx = getAudioCtx();
+      if (!ballisticNoiseBuf) {
+        const len = Math.floor(ctx.sampleRate * 0.25);
+        ballisticNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = ballisticNoiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.045));
+      }
+      const src = ctx.createBufferSource(); src.buffer = ballisticNoiseBuf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 1.1;
+      flt.frequency.setValueAtTime(centerHz, ctx.currentTime);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(160, centerHz * 0.18), ctx.currentTime + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      src.connect(flt); flt.connect(gain); gain.connect(ctx.destination);
+      src.start(); src.stop(ctx.currentTime + dur + 0.01);
+    } catch (e) {}
+  }
   function playWeaponSound(k) {
     const jitter = 0.96 + Math.random() * 0.08;
     if (k === 'smg') { if (!playSfxFile('./sfx/pistol.wav', 0.20, jitter * 1.15)) playTone(340, 80, 0.06, 'square', 0.10); }
     else if (k === 'ar') { if (!playSfxFile('./sfx/rifle.wav', 0.22, jitter)) playTone(250, 48, 0.09, 'square', 0.13); }
     else if (k === 'ak') { if (!playSfxFile('./sfx/cg1.wav', 0.26, jitter * 0.9)) playTone(190, 36, 0.12, 'sawtooth', 0.16); }
-    else if (k === 'dmr') { if (!playSfxFile('./sfx/rifle.wav', 0.25, jitter * 0.85)) playTone(210, 42, 0.14, 'sawtooth', 0.15); }
+    else if (k === 'dmr') {
+      // Crisp supersonic 5.56 marksman snap distinct from M416/AKM
+      playSfxFile('./sfx/rifle.wav', 0.24, jitter * 1.16);
+      playBallisticCrack(1950, 0.095, 0.15);
+      playTone(320, 72, 0.075, 'triangle', 0.12);
+    }
     else if (k === 'sg') { if (!playSfxFile('./sfx/shotgun.wav', 0.30, jitter)) { playTone(140, 28, 0.22, 'sawtooth', 0.22); playTone(90, 22, 0.26, 'triangle', 0.18); } }
-    else if (k === 'sr') { if (!playSfxFile('./sfx/laserLarge_000.ogg', 0.28, 0.85)) { playTone(165, 28, 0.28, 'sawtooth', 0.22); playTone(75, 18, 0.36, 'triangle', 0.18); } }
-    else if (k === 'awm') { if (!playSfxFile('./sfx/laserLarge_000.ogg', 0.34, 0.72)) { playTone(130, 20, 0.42, 'sawtooth', 0.26); playTone(60, 16, 0.48, 'triangle', 0.22); } }
+    else if (k === 'sr') {
+      // Realistic heavy 7.92mm Kar98k bolt-action crack + sub thump + bolt click
+      playSfxFile('./sfx/cg1.wav', 0.28, jitter * 0.72);
+      playSfxFile('./sfx/lowFrequency_explosion_000.ogg', 0.22, 1.35);
+      playBallisticCrack(1450, 0.15, 0.18);
+      setTimeout(() => playSfxFile('./sfx/switch_001.ogg', 0.08, 1.12), 320);
+    }
+    else if (k === 'awm') {
+      // Thunderous .338 Lapua Magnum AWM boom + deep tail + bolt click
+      playSfxFile('./sfx/shotgun.wav', 0.30, jitter * 0.68);
+      playSfxFile('./sfx/lowFrequency_explosion_000.ogg', 0.32, 0.88);
+      playSfxFile('./sfx/cg1.wav', 0.22, jitter * 0.60);
+      playBallisticCrack(1200, 0.19, 0.20);
+      setTimeout(() => playSfxFile('./sfx/switch_001.ogg', 0.09, 0.92), 380);
+    }
   }
   function playHeadshotPing() { if (!playSfxFile('./sfx/impactMetal_heavy_001.ogg', 0.28, 1.35)) playTone(1180, 1650, 0.09, 'sine', 0.14); }
   function playKillstreakFanfare() { playVoiceOver('multi_kill.ogg'); playTone(523, 659, 0.14, 'triangle', 0.14); setTimeout(() => playTone(659, 784, 0.18, 'triangle', 0.16), 90); setTimeout(() => playTone(784, 1046, 0.26, 'triangle', 0.18), 190); }
@@ -1157,28 +1208,48 @@ window.addEventListener('load', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(PIXEL_RATIO);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.14; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22; renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
 
   function createWarehouseEnvMap() {
     const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x1a2842);
-    [-8, 0, 8].forEach(z => { const s = new THREE.Mesh(new THREE.BoxGeometry(10, 0.5, 1.6), new THREE.MeshBasicMaterial({ color: 0xfff8dc })); s.position.set(0, 9, z); envScene.add(s); });
+    envScene.background = new THREE.Color(0x1e2f4d);
+    [-9, 0, 9].forEach(z => {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 1.8), new THREE.MeshBasicMaterial({ color: 0xfff8e6 }));
+      s.position.set(0, 10, z); envScene.add(s);
+    });
+    const cyanBand = new THREE.Mesh(new THREE.BoxGeometry(22, 1.4, 0.6), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    cyanBand.position.set(0, 2.5, -14); envScene.add(cyanBand);
+    const warmBand = new THREE.Mesh(new THREE.BoxGeometry(22, 1.4, 0.6), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+    warmBand.position.set(0, 2.5, 14); envScene.add(warmBand);
+    const floorBounce = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+    floorBounce.rotation.x = -Math.PI / 2; floorBounce.position.y = -4; envScene.add(floorBounce);
     const rt = pmrem.fromScene(envScene, 0.04); pmrem.dispose(); return rt.texture;
   }
   scene.environment = createWarehouseEnvMap();
-  const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x1e293b, 0.96);
+  const hemiLight = new THREE.HemisphereLight(0xbfdfff, 0x1e293b, 1.05);
   scene.add(hemiLight);
-  const floodLight = new THREE.DirectionalLight(0xfff5db, 1.52);
+  const floodLight = new THREE.DirectionalLight(0xfff3d6, 1.65);
   floodLight.position.set(18, 36, 18); floodLight.castShadow = true; floodLight.shadow.mapSize.set(1024, 1024);
   floodLight.shadow.camera.near = 2; floodLight.shadow.camera.far = 130; floodLight.shadow.bias = -0.0006;
   const dCam = 52; floodLight.shadow.camera.left = -dCam; floodLight.shadow.camera.right = dCam; floodLight.shadow.camera.top = dCam; floodLight.shadow.camera.bottom = -dCam;
   scene.add(floodLight);
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.58);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
   rimLight.position.set(-22, 16, -24);
   scene.add(rimLight);
+
+  // Sleek Lobby Showcase Podium (visible only on main menu)
+  const lobbyPodium = new THREE.Group();
+  lobbyPodium.position.set(0, 0.02, 14);
+  const podBase = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.34, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.85 }));
+  const podTrim = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.032, 8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
+  podTrim.rotation.x = Math.PI / 2; podTrim.position.y = 0.04;
+  const podInner = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.76, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.65, side: THREE.DoubleSide }));
+  podInner.rotation.x = -Math.PI / 2; podInner.position.y = 0.045;
+  lobbyPodium.add(podBase, podTrim, podInner);
+  scene.add(lobbyPodium);
 
   const dynamicMuzzleLight = new THREE.PointLight(0xffb703, 0, 12, 2); scene.add(dynamicMuzzleLight); let muzzleLightTimer = 0;
   const dynamicBlastLight = new THREE.PointLight(0xff5400, 0, 26, 1.5); scene.add(dynamicBlastLight); let blastLightTimer = 0;
@@ -1231,36 +1302,88 @@ window.addEventListener('load', () => {
   };
   const MAP_GLB_PROPS = {
     warehouse: [
-      { url: './models/props/barrels.glb', x: -19.8, y: 0.8, z: 20.5, scale: 3.4, rotY: 0.4 },
-      { url: './models/props/barrels_rail.glb', x: 19.2, y: 0.8, z: -21.0, scale: 3.4, rotY: -0.5 },
-      { url: './models/props/pipe_straight.glb', x: -20.5, y: 0.8, z: -22.5, scale: 3.8, rotY: 1.57 },
-      { url: './models/props/hangar_smallA.glb', x: 19.6, y: 0.8, z: 22.8, scale: 1.4, rotY: 3.14 }
+      { url: './models/props/barrels.glb', x: -19.8, y: 0.8, z: 20.5, scale: 3.6, rotY: 0.4 },
+      { url: './models/props/barrels.glb', x: 19.6, y: 0.8, z: -20.5, scale: 3.6, rotY: -0.7 },
+      { url: './models/props/barrels_rail.glb', x: -10.5, y: 0.8, z: -20.5, scale: 3.4, rotY: 0.2 },
+      { url: './models/props/barrels_rail.glb', x: 10.5, y: 0.8, z: 20.5, scale: 3.4, rotY: 2.8 },
+      { url: './models/props/pipe_straight.glb', x: -20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0 },
+      { url: './models/props/pipe_straight.glb', x: 20.2, y: 5.2, z: 0.0, scale: 4.2, rotY: 0.0 },
+      { url: './models/props/pipe_ringSupport.glb', x: -20.2, y: 0.8, z: -12.0, scale: 3.2, rotY: 0.0 },
+      { url: './models/props/pipe_ringSupport.glb', x: 20.2, y: 0.8, z: 12.0, scale: 3.2, rotY: 0.0 },
+      { url: './models/props/pipe_corner.glb', x: -19.8, y: 0.8, z: -23.5, scale: 3.4, rotY: 1.57 },
+      { url: './models/props/hangar_smallA.glb', x: 19.4, y: 0.8, z: 23.0, scale: 1.9, rotY: 3.14 },
+      { url: './models/props/hangar_smallA.glb', x: -19.4, y: 0.8, z: -26.5, scale: 1.8, rotY: 0.0 },
+      { url: './models/props/chimney-medium.glb', x: -20.5, y: 0.8, z: 29.0, scale: 4.2, rotY: 0.0 },
+      { url: './models/props/water-tower.glb', x: 20.2, y: 0.8, z: 28.8, scale: 3.8, rotY: -0.4 },
+      { url: './models/weapons/crate-small.glb', x: -19.5, y: 0.8, z: 15.0, scale: 2.2, rotY: 0.5 },
+      { url: './models/weapons/crate-small.glb', x: 19.5, y: 0.8, z: -15.0, scale: 2.2, rotY: 1.1 }
     ],
     cyberlab: [
-      { url: './models/props/machine_generator.glb', x: -23.0, y: 4.4, z: -15.5, scale: 2.5, rotY: 0.5 },
-      { url: './models/props/machine_generator.glb', x: 23.0, y: 4.4, z: 15.5, scale: 2.5, rotY: -2.6 },
-      { url: './models/props/desk_computerScreen.glb', x: -22.5, y: 4.4, z: 14.0, scale: 2.8, rotY: 1.57 },
-      { url: './models/props/desk_computer.glb', x: 22.5, y: 4.4, z: -14.0, scale: 2.8, rotY: -1.57 },
-      { url: './models/props/turret_single.glb', x: -13.5, y: 2.2, z: -27.5, scale: 2.3, rotY: 0.0 },
-      { url: './models/props/turret_single.glb', x: 13.5, y: 2.2, z: 27.5, scale: 2.3, rotY: 3.14 }
+      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: -23.2, scale: 3.6, rotY: 0.0 },
+      { url: './models/props/corridor_detailed.glb', x: 0.0, y: 2.0, z: 23.2, scale: 3.6, rotY: 3.14 },
+      { url: './models/props/machine_generator.glb', x: -23.0, y: 4.4, z: -15.5, scale: 2.8, rotY: 0.5 },
+      { url: './models/props/machine_generator.glb', x: 23.0, y: 4.4, z: 15.5, scale: 2.8, rotY: -2.6 },
+      { url: './models/props/machine_wireless.glb', x: -22.8, y: 4.4, z: -6.5, scale: 2.6, rotY: 1.57 },
+      { url: './models/props/machine_wireless.glb', x: 22.8, y: 4.4, z: 6.5, scale: 2.6, rotY: -1.57 },
+      { url: './models/props/desk_computerScreen.glb', x: -22.5, y: 4.4, z: 14.0, scale: 3.0, rotY: 1.57 },
+      { url: './models/props/desk_computer.glb', x: 22.5, y: 4.4, z: -14.0, scale: 3.0, rotY: -1.57 },
+      { url: './models/props/desk_chair.glb', x: -21.2, y: 4.4, z: 14.0, scale: 3.0, rotY: -1.57 },
+      { url: './models/props/desk_chair.glb', x: 21.2, y: 4.4, z: -14.0, scale: 3.0, rotY: 1.57 },
+      { url: './models/props/turret_single.glb', x: -13.5, y: 2.0, z: -27.5, scale: 2.6, rotY: 0.0 },
+      { url: './models/props/turret_single.glb', x: 13.5, y: 2.0, z: 27.5, scale: 2.6, rotY: 3.14 },
+      { url: './models/props/turret_double.glb', x: -21.5, y: 2.0, z: -26.0, scale: 2.8, rotY: 0.45 },
+      { url: './models/props/turret_double.glb', x: 21.5, y: 2.0, z: 26.0, scale: 2.8, rotY: -2.69 }
     ],
     dockyard: [
-      { url: './models/props/barrels.glb', x: -24.5, y: 2.4, z: 25.0, scale: 3.4, rotY: 0.8 },
-      { url: './models/props/barrel.glb', x: 24.5, y: 2.4, z: -25.0, scale: 3.6, rotY: 0.2 },
-      { url: './models/props/monorail_trainCargo.glb', x: -25.0, y: 2.4, z: -25.5, scale: 2.2, rotY: 0.0 },
-      { url: './models/props/craft_cargoA.glb', x: 24.0, y: 2.4, z: 24.5, scale: 1.9, rotY: 2.7 }
+      { url: './models/props/craft_cargoA.glb', x: -34.5, y: -0.3, z: -16.0, scale: 4.5, rotY: 0.15 },
+      { url: './models/props/craft_cargoA.glb', x: 34.5, y: -0.3, z: 16.0, scale: 4.5, rotY: 3.0 },
+      { url: './models/props/craft_cargoA.glb', x: 24.0, y: 2.4, z: 24.5, scale: 2.2, rotY: 2.7 },
+      { url: './models/props/monorail_trainCargo.glb', x: -25.0, y: 2.4, z: -25.5, scale: 3.0, rotY: 0.0 },
+      { url: './models/props/monorail_trainCargo.glb', x: 25.0, y: 2.4, z: 25.5, scale: 3.0, rotY: 3.14 },
+      { url: './models/props/building-a.glb', x: -24.2, y: 2.4, z: -36.5, scale: 3.6, rotY: 0.0 },
+      { url: './models/props/building-c.glb', x: 24.2, y: 2.4, z: 36.5, scale: 3.6, rotY: 3.14 },
+      { url: './models/props/water-tower.glb', x: 25.0, y: 2.4, z: -36.5, scale: 4.2, rotY: 0.5 },
+      { url: './models/props/hangar_smallA.glb', x: -24.8, y: 2.4, z: 35.5, scale: 2.1, rotY: 0.0 },
+      { url: './models/props/barrels.glb', x: -24.5, y: 2.4, z: 25.0, scale: 3.8, rotY: 0.8 },
+      { url: './models/props/barrels.glb', x: 24.5, y: 2.4, z: -25.0, scale: 3.8, rotY: -0.6 },
+      { url: './models/props/barrels_rail.glb', x: -14.0, y: 2.4, z: 26.5, scale: 3.6, rotY: 0.2 },
+      { url: './models/props/barrels_rail.glb', x: 14.0, y: 2.4, z: -26.5, scale: 3.6, rotY: 2.4 }
     ],
     canyon: [
-      { url: './models/props/rock_largeA.glb', x: -29.5, y: 4.4, z: -22.0, scale: 3.6, rotY: 0.4 },
-      { url: './models/props/rock_largeB.glb', x: 29.5, y: 4.4, z: 22.0, scale: 3.6, rotY: 2.1 },
-      { url: './models/props/rock_crystals.glb', x: -12.5, y: 0.0, z: 0.0, scale: 3.0, rotY: 0.7 },
-      { url: './models/props/rock_crystals.glb', x: 12.5, y: 0.0, z: 0.0, scale: 3.0, rotY: -1.1 },
-      { url: './models/props/tree_palm.glb', x: -28.0, y: 4.4, z: 18.0, scale: 2.8, rotY: 0.3 },
-      { url: './models/props/tree_palm.glb', x: 28.0, y: 4.4, z: -18.0, scale: 2.8, rotY: 1.9 },
-      { url: './models/props/cactus_tall.glb', x: -18.0, y: 2.2, z: -31.0, scale: 3.2, rotY: 0.5 },
-      { url: './models/props/cactus_tall.glb', x: 18.0, y: 2.2, z: 31.0, scale: 3.2, rotY: 2.2 }
+      { url: './models/props/building-f.glb', x: -25.5, y: 2.2, z: -46.0, scale: 3.6, rotY: 0.3 },
+      { url: './models/props/building-f.glb', x: 25.5, y: 2.2, z: 46.0, scale: 3.6, rotY: 3.44 },
+      { url: './models/props/rock_largeA.glb', x: -29.5, y: 4.4, z: -22.0, scale: 4.2, rotY: 0.4 },
+      { url: './models/props/rock_largeA.glb', x: 29.5, y: 4.4, z: 22.0, scale: 4.2, rotY: 2.1 },
+      { url: './models/props/rock_largeB.glb', x: -29.2, y: 4.4, z: 12.0, scale: 4.0, rotY: 1.2 },
+      { url: './models/props/rock_largeC.glb', x: 29.2, y: 4.4, z: -12.0, scale: 4.0, rotY: -0.8 },
+      { url: './models/props/cliff_large_rock.glb', x: -29.0, y: 4.4, z: 0.0, scale: 4.6, rotY: 1.57 },
+      { url: './models/props/cliff_large_rock.glb', x: 29.0, y: 4.4, z: 0.0, scale: 4.6, rotY: -1.57 },
+      { url: './models/props/rock_crystalsLargeA.glb', x: -12.5, y: 0.0, z: 0.0, scale: 3.4, rotY: 0.7 },
+      { url: './models/props/rock_crystalsLargeA.glb', x: 12.5, y: 0.0, z: 0.0, scale: 3.4, rotY: -1.1 },
+      { url: './models/props/rock_crystals.glb', x: -7.2, y: 0.0, z: -14.0, scale: 3.0, rotY: 0.3 },
+      { url: './models/props/rock_crystals.glb', x: 7.2, y: 0.0, z: 14.0, scale: 3.0, rotY: 2.4 },
+      { url: './models/props/tree_palm.glb', x: -28.0, y: 4.4, z: 18.0, scale: 3.2, rotY: 0.3 },
+      { url: './models/props/tree_palm.glb', x: 28.0, y: 4.4, z: -18.0, scale: 3.2, rotY: 1.9 },
+      { url: './models/props/tree_palmShort.glb', x: -25.0, y: 4.4, z: -14.0, scale: 3.0, rotY: 1.1 },
+      { url: './models/props/tree_palmShort.glb', x: 25.0, y: 4.4, z: 14.0, scale: 3.0, rotY: 2.6 },
+      { url: './models/props/cactus_tall.glb', x: -18.0, y: 2.2, z: -31.0, scale: 3.4, rotY: 0.5 },
+      { url: './models/props/cactus_tall.glb', x: 18.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 2.2 },
+      { url: './models/props/cactus_short.glb', x: -13.0, y: 2.2, z: 31.0, scale: 3.4, rotY: 1.2 },
+      { url: './models/props/bones.glb', x: -6.2, y: 0.0, z: 24.0, scale: 2.6, rotY: 0.8 },
+      { url: './models/props/crater.glb', x: 6.2, y: 0.0, z: -24.0, scale: 3.2, rotY: 0.2 }
     ]
   };
+  const EXTRA_MAP_GLB_URLS = [
+    './models/weapons/crate-small.glb',
+    './models/weapons/crate-medium.glb',
+    './models/weapons/crate-wide.glb',
+    './models/props/machine_barrel.glb',
+    './models/props/barrel.glb',
+    './models/props/machine_generatorLarge.glb',
+    './models/props/hangar_largeA.glb',
+    './models/props/rock_smallA.glb',
+    './models/props/rock_smallB.glb'
+  ];
 
   function loadGlbCached(url) {
     if (!gltfLoader || glbScenes.has(url)) return Promise.resolve(glbScenes.get(url) || null);
@@ -1312,6 +1435,35 @@ window.addEventListener('load', () => {
     const g = base.clone(true);
     g.scale.setScalar(scale);
     g.position.set(0, -bnd.min.y * scale, 0);
+    const wrap = new THREE.Group();
+    wrap.add(g);
+    return wrap;
+  }
+
+  function createGlbFittedProp(url, targetW, targetH, targetD, rotY = 0, tintHex = null) {
+    const base = glbScenes.get(url);
+    const bnd = glbBounds.get(url);
+    if (!base || !bnd) return null;
+    const swapped = Math.abs(Math.sin(rotY)) > 0.707;
+    const fitW = swapped ? targetD : targetW;
+    const fitD = swapped ? targetW : targetD;
+    const sx = fitW / Math.max(0.05, bnd.size.x);
+    const sy = targetH / Math.max(0.05, bnd.size.y);
+    const sz = fitD / Math.max(0.05, bnd.size.z);
+    const g = base.clone(true);
+    if (tintHex !== null) {
+      g.traverse(o => {
+        if (o.isMesh && o.material) {
+          o.material = o.material.clone();
+          o.material.color.setHex(tintHex);
+        }
+      });
+    }
+    g.scale.set(sx, sy, sz);
+    g.rotation.y = rotY;
+    const cx = bnd.center.x * sx, cz = bnd.center.z * sz;
+    const cR = Math.cos(rotY), sR = Math.sin(rotY);
+    g.position.set(-(cx * cR + cz * sR), -bnd.min.y * sy, -(-cx * sR + cz * cR));
     const wrap = new THREE.Group();
     wrap.add(g);
     return wrap;
@@ -1942,10 +2094,20 @@ window.addEventListener('load', () => {
     destructibles.push({ mesh, hitMesh, colObj, isGlass, w, h, d, x, y, z, hp, maxHp: hp, broken: false, respawnTimer: 0, respawnSec, pos: new THREE.Vector3(x, y, z) });
   }
   function addBarrelAndOil(x, y, z, withOil) {
-    const g = new THREE.Group(); g.position.set(x, y + 0.65, z);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.55 })); body.castShadow = true;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 }));
-    const sh = createContactShadowDisc(0.65, 0.45); sh.position.y = -0.63; g.add(body, band, sh); arenaGroup.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    const glbBarrel = createGlbFittedProp('./models/props/machine_barrel.glb', 0.95, 1.32, 0.95, 0.4, 0xdc2626);
+    if (glbBarrel) {
+      g.add(glbBarrel);
+    } else {
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.32, metalness: 0.55 }));
+      body.position.y = 0.65; body.castShadow = true;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 }));
+      band.position.y = 0.65;
+      g.add(body, band);
+    }
+    const warnRing = new THREE.Mesh(new THREE.RingGeometry(0.54, 0.70, 18), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.68, side: THREE.DoubleSide }));
+    warnRing.rotation.x = -Math.PI / 2; warnRing.position.y = 0.04;
+    const sh = createContactShadowDisc(0.68, 0.48); sh.position.y = 0.02; g.add(warnRing, sh); arenaGroup.add(g);
     explosiveBarrels.push({ x, y, z, mesh: g, hp: 45, destroyed: false, respawnTimer: 0 });
     if (withOil) {
       const oil = new THREE.Mesh(new THREE.CircleGeometry(2.3, 18), new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.12, metalness: 0.85 }));
@@ -1989,6 +2151,22 @@ window.addEventListener('load', () => {
     return sw;
   }
 
+  const MAP_LIGHTING = {
+    warehouse: { hemiSky: 0xbfdfff, hemiGnd: 0x1e293b, hemiInt: 1.05, floodCol: 0xfff3d6, floodInt: 1.65, rimCol: 0x38bdf8, rimInt: 0.72 },
+    cyberlab:  { hemiSky: 0x7dd3fc, hemiGnd: 0x0f172a, hemiInt: 0.92, floodCol: 0xe0f2fe, floodInt: 1.45, rimCol: 0x22d3ee, rimInt: 0.95 },
+    dockyard:  { hemiSky: 0xbae6fd, hemiGnd: 0x1e3a5f, hemiInt: 1.08, floodCol: 0xffe9c2, floodInt: 1.72, rimCol: 0x38bdf8, rimInt: 0.75 },
+    canyon:    { hemiSky: 0xfde68a, hemiGnd: 0x7c2d12, hemiInt: 1.12, floodCol: 0xffdfa8, floodInt: 1.78, rimCol: 0xf97316, rimInt: 0.78 }
+  };
+  function applyMapAtmosphere(mapId) {
+    const ml = MAP_LIGHTING[mapId] || MAP_LIGHTING.warehouse;
+    hemiLight.color.setHex(ml.hemiSky);
+    hemiLight.groundColor.setHex(ml.hemiGnd);
+    hemiLight.intensity = ml.hemiInt;
+    floodLight.color.setHex(ml.floodCol);
+    floodLight.intensity = ml.floodInt;
+    rimLight.color.setHex(ml.rimCol);
+    rimLight.intensity = ml.rimInt;
+  }
   function applyEmpBlackoutVisual(active) {
     empActive = active;
     document.getElementById('empBlackoutOverlay').classList.toggle('hidden', !active);
@@ -2001,10 +2179,7 @@ window.addEventListener('load', () => {
       scene.fog = new THREE.FogExp2(0x020611, 0.022);
     } else {
       const sp = MAP_SPECS[selectedMapId];
-      hemiLight.intensity = 0.96;
-      floodLight.intensity = 1.52;
-      rimLight.color.setHex(0x38bdf8);
-      rimLight.intensity = 0.58;
+      applyMapAtmosphere(selectedMapId);
       if (sp) {
         scene.background = new THREE.Color(sp.bg);
         scene.fog = new THREE.FogExp2(sp.bg, sp.fogDensity);
@@ -2107,6 +2282,19 @@ window.addEventListener('load', () => {
     return bestY;
   }
 
+  function addGlbCoverBox(w, h, d, x, y, z, glbUrl, rotY = 0, radarStyle = null, colorFallback = 0xffffff, fallbackMat = {}, tintHex = null) {
+    const mesh = addBox(w, h, d, x, y, z, colorFallback, true, true, true, fallbackMat, radarStyle, rotY);
+    if (glbReady) {
+      const glbInst = createGlbFittedProp(glbUrl, w, h, d, rotY, tintHex);
+      if (glbInst) {
+        glbInst.position.set(x, y - h / 2, z);
+        arenaGroup.add(glbInst);
+        mesh.visible = false;
+      }
+    }
+    return mesh;
+  }
+
   function buildArenaMap(mapId) {
     clearGroup(arenaGroup); clearGroup(solidCoverGroup); clearGroup(ultraOnlyGroup);
     colliders = []; rampZones = []; jumpPads = []; blastDoors = []; destructibles = []; explosiveBarrels = []; oilSlicks = []; radarFeatures = [];
@@ -2115,6 +2303,7 @@ window.addEventListener('load', () => {
     craneBridges = []; rollingCarts = []; ropeBridges = []; steamVents = [];
     cyberReactorRing = null;
     applyEmpBlackoutVisual(false);
+    applyMapAtmosphere(mapId);
 
     const spec = MAP_SPECS[mapId]; canyonSkyDome.visible = mapId === 'canyon';
     scene.background = new THREE.Color(spec.bg); scene.fog = new THREE.FogExp2(spec.bg, spec.fogDensity);
@@ -2146,25 +2335,25 @@ window.addEventListener('load', () => {
       addWalkRamp(2.4, 3.2, 6.5, -15.5, 0.8, 4.1, -15.5, 0.0, 0x64748b);
       addWalkRamp(2.4, 3.2, 6.5, 15.5, 0.8, 4.1, 15.5, 0.0, 0x64748b);
 
-      // Center Ammo Drop Pad + Split Cargo Crate Islands (y=0.0)
+      // Center Ammo Drop Pad + Split Cargo GLB Crate Islands (y=0.0)
       addBox(4.4, 0.04, 4.4, 0, 0.02, 0, 0xffffff, false, false, true, { map: cloneTexRepeat(hazardTex, 2, 2) });
-      addBox(2.2, 1.35, 3.4, 0, 0.675, -9.2, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.85)');
-      addBox(2.2, 1.35, 3.4, 0, 0.675, 9.2, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.85)');
+      addGlbCoverBox(2.2, 1.35, 3.4, 0, 0.675, -9.2, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.85)', 0xffffff, { map: crateWoodTex });
+      addGlbCoverBox(2.2, 1.35, 3.4, 0, 0.675, 9.2, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.85)', 0xffffff, { map: crateWoodTex });
 
-      // Asymmetric Spawn Barricades (y=0.8) with twin flank exits
+      // Asymmetric Spawn Barricades (y=0.8) with twin flank exits + GLB crates
       addBox(6.8, 2.2, 1.2, -3.5, 1.9, 23.5, 0x60a5fa, true, true, true, { map: cloneTexRepeat(wallIndustrial, 2, 1) }, 'rgba(37,99,235,0.85)');
-      addBox(3.4, 1.6, 2.4, 6.8, 1.6, 23.0, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.85)');
+      addGlbCoverBox(3.4, 1.6, 2.4, 6.8, 1.6, 23.0, './models/weapons/crate-wide.glb', Math.PI / 2, 'rgba(180,83,9,0.85)', 0xffffff, { map: crateWoodTex });
       addBox(6.8, 2.2, 1.2, 3.5, 1.9, -23.5, 0xf87171, true, true, true, { map: cloneTexRepeat(wallIndustrial, 2, 1) }, 'rgba(220,38,38,0.85)');
-      addBox(3.4, 1.6, 2.4, -6.8, 1.6, -23.0, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.85)');
+      addGlbCoverBox(3.4, 1.6, 2.4, -6.8, 1.6, -23.0, './models/weapons/crate-wide.glb', Math.PI / 2, 'rgba(180,83,9,0.85)', 0xffffff, { map: crateWoodTex });
 
       // West (-X) Raised Forklift Mezzanine (y=3.8, 3.0m above y=0.8 dock floor) + Front/Rear Ramps
       addBox(10.5, 0.4, 24.0, -15.75, 3.6, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(steelGrateTex, 3, 7) }, 'rgba(71,85,105,0.85)');
       addWalkRamp(4.2, 9.5, -15.5, 21.5, 0.8, -15.5, 12.0, 3.8, 0x64748b, { map: cloneTexRepeat(steelGrateTex, 2, 4) });
       addWalkRamp(4.2, 9.5, -15.5, -21.5, 0.8, -15.5, -12.0, 3.8, 0x64748b, { map: cloneTexRepeat(steelGrateTex, 2, 4) });
-      // Mezzanine Forklift & Cover Crates
+      // Mezzanine Forklift & GLB Cover Crates
       addBox(2.2, 1.4, 3.2, -17.5, 4.5, -5.5, 0xf59e0b, true, true, true, { map: cloneTexRepeat(hazardTex, 1, 1) }, 'rgba(245,158,11,0.9)');
       addBox(1.8, 2.2, 0.9, -17.5, 4.9, -7.2, 0x1e293b, true, true, true, {}, 'none');
-      addBox(2.4, 1.35, 2.4, -13.0, 4.475, 7.2, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.85)');
+      addGlbCoverBox(2.4, 1.35, 2.4, -13.0, 4.475, 7.2, './models/weapons/crate-medium.glb', 0.25, 'rgba(180,83,9,0.85)', 0xffffff, { map: crateWoodTex });
       addBox(0.45, 0.95, 7.0, -10.75, 4.275, -8.5, 0xeab308, true, true, true, {}, 'none');
       addBox(0.45, 0.95, 7.0, -10.75, 4.275, 8.5, 0xeab308, true, true, true, {}, 'none');
 
@@ -2180,8 +2369,8 @@ window.addEventListener('load', () => {
       addBox(8.1, 0.04, 23.6, 16.75, 0.82, 0, 0xffffff, false, false, true, { map: cloneTexRepeat(palletWoodTex, 3, 6) });
       addBox(0.9, 1.4, 9.5, 12.7, 1.5, -7.25, 0xffffff, true, true, true, { map: cloneTexRepeat(wallIndustrial, 3, 1) }, 'rgba(71,85,105,0.85)');
       addBox(0.9, 1.4, 9.5, 12.7, 1.5, 7.25, 0xffffff, true, true, true, { map: cloneTexRepeat(wallIndustrial, 3, 1) }, 'rgba(71,85,105,0.85)');
-      addBox(2.2, 0.72, 2.6, 17.5, 1.16, -5.2, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.7)');
-      addBox(2.2, 0.72, 2.6, 16.0, 1.16, 5.2, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.7)');
+      addGlbCoverBox(2.2, 0.72, 2.6, 17.5, 1.16, -5.2, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.7)', 0xffffff, { map: crateWoodTex });
+      addGlbCoverBox(2.2, 0.72, 2.6, 16.0, 1.16, 5.2, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.7)', 0xffffff, { map: crateWoodTex });
 
       // East Upper Balcony + Offset Cycling Cargo Lift (NOT blocking center x=0 sightline)
       addBox(4.4, 0.4, 14.2, 9.6, 3.6, 6.0, 0xffffff, true, true, true, { map: cloneTexRepeat(steelGrateTex, 2, 4) }, 'rgba(71,85,105,0.8)');
@@ -2234,14 +2423,14 @@ window.addEventListener('load', () => {
       addWalkRamp(3.8, 4.5, -14.5, -22.0, 2.0, -14.5, -17.5, 0.0, 0xffffff, { map: cloneTexRepeat(steelGrateTex, 2, 2) });
       addWalkRamp(3.8, 4.5, 14.5, 22.0, 2.0, 14.5, 17.5, 0.0, 0xffffff, { map: cloneTexRepeat(steelGrateTex, 2, 2) });
 
-      // Coolant Ring + Server Trench Heat Strips & Server Rack Cover Pillars (y=0.0)
+      // Coolant Ring + Server Trench Heat Strips & GLB Reactor Generator Cover (y=0.0)
       const cWater = cloneTexRepeat(cyberWaterTex, 4, 4);
       animatedTexList.push({ tex: cWater, speedX: 0.14, speedY: 0.10 });
       addBox(22, 0.06, 22, 0, 0.03, 0, 0xffffff, false, false, false, { map: cWater, emissive: 0x0284c7, emissiveIntensity: 0.45 });
       [-14.5, 14.5].forEach(tx => {
         addBox(3.6, 0.08, 34, tx, 0.04, 0, 0xffffff, false, false, false, { map: cloneTexRepeat(heatTrenchTex, 1, 8), emissive: 0xea580c, emissiveIntensity: 0.35 });
-        addBox(1.8, 3.2, 3.2, tx, 1.6, -10.5, 0xffffff, true, true, true, { map: serverRackTex }, 'rgba(56,189,248,0.6)');
-        addBox(1.8, 3.2, 3.2, tx, 1.6, 10.5, 0xffffff, true, true, true, { map: serverRackTex }, 'rgba(56,189,248,0.6)');
+        addGlbCoverBox(1.8, 3.2, 3.2, tx, 1.6, -10.5, './models/props/machine_generatorLarge.glb', tx < 0 ? Math.PI / 2 : -Math.PI / 2, 'rgba(56,189,248,0.6)', 0xffffff, { map: serverRackTex });
+        addGlbCoverBox(1.8, 3.2, 3.2, tx, 1.6, 10.5, './models/props/machine_generatorLarge.glb', tx < 0 ? Math.PI / 2 : -Math.PI / 2, 'rgba(56,189,248,0.6)', 0xffffff, { map: serverRackTex });
       });
 
       // Central Raised Reactor Island (y=2.2) + North/South Island Step Ramps + Destructible EMP Core
@@ -2254,11 +2443,11 @@ window.addEventListener('load', () => {
       const coreMesh = addBox(2.4, 3.4, 2.4, ec.x, ec.y + 1.7, ec.z, 0xffffff, true, true, true, { map: empCoreTex, emissive: 0x0284c7, emissiveIntensity: 0.8 }, 'rgba(56,189,248,1.0)');
       empCore = { mesh: coreMesh, col: colliders[colliders.length - 1], hp: ec.hp, maxHp: ec.hp, blackoutSec: ec.blackoutSec || 14, repairCooldownSec: ec.repairCooldownSec || 24, broken: false, cooldown: 0 };
 
-      // Upper Server Balconies (y=4.4) fed by Angled Pneumatic Jump Pads
+      // Upper Server Balconies (y=4.4) with GLB Computer Console Cover fed by Angled Pneumatic Jump Pads
       addBox(7.0, 0.4, 18.0, -22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
       addBox(7.0, 0.4, 18.0, 22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
-      addBox(1.2, 1.1, 3.6, -19.6, 4.95, 0, 0xffffff, true, true, true, { map: serverRackTex }, 'rgba(168,85,247,0.85)');
-      addBox(1.2, 1.1, 3.6, 19.6, 4.95, 0, 0xffffff, true, true, true, { map: serverRackTex }, 'rgba(168,85,247,0.85)');
+      addGlbCoverBox(1.2, 1.1, 3.6, -19.6, 4.95, 0, './models/props/desk_computerScreen.glb', Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
+      addGlbCoverBox(1.2, 1.1, 3.6, 19.6, 4.95, 0, './models/props/desk_computerScreen.glb', -Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
 
       (spec.mechanics?.jumpPads || MAP_SPECS.cyberlab.mechanics.jumpPads).forEach(jp => {
         addJumpPad(jp.x, jp.y, jp.z, jp.launchVy, jp.pushX, jp.pushZ, jp.z < 0 ? 0xf87171 : 0x38bdf8);
@@ -2291,7 +2480,7 @@ window.addEventListener('load', () => {
       // Outer Ocean Surrounding Pier
       const seaTex = cloneTexRepeat(harborWaterTex, 18, 24);
       animatedTexList.push({ tex: seaTex, speedX: 0.06, speedY: 0.08 });
-      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 210), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.25, metalness: 0.35 }));
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 210), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.22, metalness: 0.42 }));
       ocean.rotation.x = -Math.PI / 2; ocean.position.y = -0.35; arenaGroup.add(ocean);
 
       addBox(W + 2, 12.6, 1, 0, 6.3, -spec.halfL - 0.5, 0xffffff, true, false, true, { map: cloneTexRepeat(wallDock, 14, 3) }, 'none');
@@ -2305,14 +2494,14 @@ window.addEventListener('load', () => {
       addBox(18.5, 2.4, 46, -18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 4, 10) }, 'rgba(71,85,105,0.25)');
       addBox(18.5, 2.4, 46, 18.75, 1.2, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(floorPier.map, 4, 10) }, 'rgba(71,85,105,0.25)');
 
-      // Dry-Dock Basin Water Floor & Hazard Rim + Pit-Escape Ramps + Jump Pads
+      // Dry-Dock Basin Water Floor & Hazard Rim + GLB Crates + Pit-Escape Ramps + Jump Pads
       const dockWater = cloneTexRepeat(harborWaterTex, 4, 10);
       animatedTexList.push({ tex: dockWater, speedY: 0.05 });
       addBox(18.6, 0.06, 45.6, 0, 0.03, 0, 0xffffff, false, false, false, { map: dockWater, roughness: 0.2 });
       addBox(19.4, 0.06, 0.5, 0, 2.43, -22.75, 0xffffff, false, false, false, { map: cloneTexRepeat(hazardTex, 8, 1) });
       addBox(19.4, 0.06, 0.5, 0, 2.43, 22.75, 0xffffff, false, false, false, { map: cloneTexRepeat(hazardTex, 8, 1) });
-      addBox(2.4, 1.1, 3.2, 0, 0.55, -6.5, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.8)');
-      addBox(2.4, 1.1, 3.2, 0, 0.55, 6.5, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.8)');
+      addGlbCoverBox(2.4, 1.1, 3.2, 0, 0.55, -6.5, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.8)', 0xffffff, { map: crateWoodTex });
+      addGlbCoverBox(2.4, 1.1, 3.2, 0, 0.55, 6.5, './models/weapons/crate-wide.glb', 0, 'rgba(180,83,9,0.8)', 0xffffff, { map: crateWoodTex });
       addWalkRamp(4.4, 9.0, 5.5, -23.0, 2.4, 5.5, -14.0, 0.0, 0x64748b, { map: cloneTexRepeat(hazardTex, 2, 3) });
       addWalkRamp(4.4, 9.0, 5.5, 23.0, 2.4, 5.5, 14.0, 0.0, 0x64748b, { map: cloneTexRepeat(hazardTex, 2, 3) });
       (spec.mechanics?.pitEscapeJumpPads || MAP_SPECS.dockyard.mechanics.pitEscapeJumpPads).forEach(jp => {
@@ -2327,10 +2516,10 @@ window.addEventListener('load', () => {
       addShippingContainer(3.2, 1.6, 5.0, -22.8, 6.2, -2.5, 'red', 0x0f172a, 'rgba(185,56,41,0.95)');
       addWalkRamp(3.8, 9.5, -17.5, 16.0, 2.4, -17.5, 6.5, 5.4, 0xf59e0b, { map: cloneTexRepeat(steelGrateTex, 2, 4) });
 
-      // East (+X) Open Pier & Dock Warehouse Cabin
-      addBox(5.4, 3.4, 11.0, 24.8, 4.1, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(wallDock, 4, 2) }, 'rgba(100,116,139,0.85)');
-      addBox(4.0, 1.2, 2.2, 14.5, 3.0, 18.0, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.8)');
-      addBox(4.0, 1.2, 2.2, 14.5, 3.0, -18.0, 0xffffff, true, true, true, { map: crateWoodTex }, 'rgba(180,83,9,0.8)');
+      // East (+X) Open Pier & GLB Hangar Warehouse Cabin + GLB Pier Crates
+      addGlbCoverBox(5.4, 3.4, 11.0, 24.8, 4.1, 0, './models/props/hangar_largeA.glb', 0, 'rgba(100,116,139,0.85)', 0xffffff, { map: cloneTexRepeat(wallDock, 4, 2) });
+      addGlbCoverBox(4.0, 1.2, 2.2, 14.5, 3.0, 18.0, './models/weapons/crate-wide.glb', Math.PI / 2, 'rgba(180,83,9,0.8)', 0xffffff, { map: crateWoodTex });
+      addGlbCoverBox(4.0, 1.2, 2.2, 14.5, 3.0, -18.0, './models/weapons/crate-wide.glb', Math.PI / 2, 'rgba(180,83,9,0.8)', 0xffffff, { map: crateWoodTex });
 
       // Gantry Crane Towers & Shootable Swing Crane Bridges (Opposite-Side Controlled!)
       [[-11.2, -10.0], [11.2, 10.0]].forEach(([gx, gz]) => {
@@ -2407,7 +2596,7 @@ window.addEventListener('load', () => {
 
     } else if (mapId === 'canyon') {
       // LAYOUT: Switchback Terraced Valley (Tier 0 Oasis Riverbed y=0.0, Tier 1 Switchback Terraces y=2.2, Tier 2 Rim Paths y=4.4)
-      // + Diagonal OBB Sandstone Ledges + Ruin Arches + Collapsible Rope Bridges + 3-Phase Geothermal Steam Vents.
+      // + Diagonal OBB Sandstone GLB Rocks + Ruin Arches + Collapsible Rope Bridges + 3-Phase Geothermal Steam Vents.
       const sandTopMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(floorSand.map, 6, 10), roughness: 0.85, metalness: 0.05 });
       const sandSideMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(sandstoneTex, 3, 1), roughness: 0.82, metalness: 0.06 });
       const fortTopMat = new THREE.MeshStandardMaterial({ map: cloneTexRepeat(redFortFloorTex, 12, 4), roughness: 0.8, metalness: 0.08 });
@@ -2432,17 +2621,23 @@ window.addEventListener('load', () => {
       addBox(1, 13.0, L + 2, -spec.halfW - 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
       addBox(1, 13.0, L + 2, spec.halfW + 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
 
-      // Tier 0: Sunken Oasis Riverbed Gorge (y=0.0) & Central Oasis Island
+      // Tier 0: Sunken Oasis Riverbed Gorge (y=0.0) & Central Oasis Island with Real GLB Palm Trees
       const oTex = cloneTexRepeat(oasisWaterTex, 3, 10);
       animatedTexList.push({ tex: oTex, speedY: 0.14 });
       addBox(18.5, 0.06, 68, 0, 0.03, 0, 0xffffff, false, false, false, { map: oTex, roughness: 0.18 });
       addBox(7.2, 0.45, 7.2, 0, 0.225, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(floorSand.map, 2, 2) }, 'rgba(217,119,6,0.65)');
-      [[-2.8, -2.8], [2.8, 2.8]].forEach(([px, pz]) => {
-        const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 0.45), new THREE.MeshStandardMaterial({ color: 0x7c4a21 }));
-        trunk.position.set(px, 2.2, pz); trunk.castShadow = true;
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 2.6), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
-        crown.position.set(px, 4.1, pz); crown.castShadow = true;
-        arenaGroup.add(trunk, crown);
+      [[-2.7, -2.7, 0.4], [2.7, 2.7, 2.1]].forEach(([px, pz, rot]) => {
+        const glbPalm = createGlbFittedProp('./models/props/tree_palm.glb', 3.4, 5.2, 3.4, rot);
+        if (glbPalm) {
+          glbPalm.position.set(px, 0.45, pz);
+          arenaGroup.add(glbPalm);
+        } else {
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.6, 8), new THREE.MeshStandardMaterial({ color: 0x7c4a21 }));
+          trunk.position.set(px, 2.2, pz);
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.0, 7), new THREE.MeshStandardMaterial({ color: 0x22c55e }));
+          crown.position.set(px, 4.1, pz);
+          arenaGroup.add(trunk, crown);
+        }
       });
 
       // Tier 1: Spawn Forts & Switchback Mid Terraces (y=2.2) with sand/paver tops + cliff sides
@@ -2478,22 +2673,21 @@ window.addEventListener('load', () => {
       addWalkRamp(5.4, 8.0, -25.0, 34.0, 2.2, -25.0, 26.0, 4.4, 0xffffff, { map: cloneTexRepeat(ruinFloorTex, 2, 2) });
       addWalkRamp(5.4, 8.0, 25.0, -34.0, 2.2, 25.0, -26.0, 4.4, 0xffffff, { map: cloneTexRepeat(redFortFloorTex, 2, 2) });
 
-      // Sightline Breakers: 3 Sandstone Ruin Arches + 4 Diagonal Sandstone Ledges (OBB rotated!)
+      // Sightline Breakers: 3 Sandstone Ruin Arches + 4 Diagonal Sandstone GLB Rock Ledges (OBB rotated!)
       [-25, 0, 25].forEach(az => {
         addBox(3.0, 7.6, 3.0, -9.6, 3.8, az, 0xffffff, true, true, true, { map: ruinStoneTex }, 'rgba(120,53,15,0.85)');
         addBox(3.0, 7.6, 3.0, 9.6, 3.8, az, 0xffffff, true, true, true, { map: ruinStoneTex }, 'rgba(120,53,15,0.85)');
         addBox(22.2, 1.4, 3.0, 0, 7.9, az, 0xffffff, false, true, true, { map: cloneTexRepeat(ruinStoneTex, 6, 1) });
       });
-      addBox(7.2, 2.3, 2.2, -15.5, 3.35, 9.0, 0xffffff, true, true, true, { map: sandstoneTex }, 'rgba(217,119,6,0.85)', 0.45);
-      addBox(7.2, 2.3, 2.2, 15.5, 3.35, -9.0, 0xffffff, true, true, true, { map: sandstoneTex }, 'rgba(217,119,6,0.85)', 0.45);
-      addBox(8.0, 2.2, 2.2, -25.5, 5.5, -7.0, 0xffffff, true, true, true, { map: sandstoneTex }, 'rgba(180,83,9,0.85)', -0.45);
-      addBox(8.0, 2.2, 2.2, 25.5, 5.5, 7.0, 0xffffff, true, true, true, { map: sandstoneTex }, 'rgba(180,83,9,0.85)', -0.45);
+      addGlbCoverBox(7.2, 2.3, 2.2, -15.5, 3.35, 9.0, './models/props/rock_largeB.glb', 0.45, 'rgba(217,119,6,0.85)', 0xffffff, { map: sandstoneTex });
+      addGlbCoverBox(7.2, 2.3, 2.2, 15.5, 3.35, -9.0, './models/props/rock_largeB.glb', 0.45, 'rgba(217,119,6,0.85)', 0xffffff, { map: sandstoneTex });
+      addGlbCoverBox(8.0, 2.2, 2.2, -25.5, 5.5, -7.0, './models/props/rock_largeC.glb', -0.45, 'rgba(180,83,9,0.85)', 0xffffff, { map: sandstoneTex });
+      addGlbCoverBox(8.0, 2.2, 2.2, 25.5, 5.5, 7.0, './models/props/rock_largeC.glb', -0.45, 'rgba(180,83,9,0.85)', 0xffffff, { map: sandstoneTex });
 
       // Collapsible Rope Bridges over Gorge (y=4.4, breakable by gunfire + Frag explosives, respawn 18s)
       (spec.mechanics?.ropeBridges || MAP_SPECS.canyon.mechanics.ropeBridges).forEach(rb => {
         const rbMesh = addBox(rb.w, rb.h, rb.d, rb.x, rb.y - rb.h / 2, rb.z, 0xffffff, true, true, true, { map: ropeBridgeTex }, 'none', 0, { isBridge: true });
         const col = colliders[colliders.length - 1];
-        // Decorative wooden anchor posts & rope rails on ends
         [-10.2, 10.2].forEach(px => {
           addBox(0.4, 1.8, 0.4, px, rb.y + 0.9, rb.z - 2.0, 0x5c3416, false, true, false);
           addBox(0.4, 1.8, 0.4, px, rb.y + 0.9, rb.z + 2.0, 0x5c3416, false, true, false);
@@ -2529,8 +2723,8 @@ window.addEventListener('load', () => {
     }
 
     if (mapId !== 'canyon') {
-      const sMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-      [-18, 0, 18].forEach(pz => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 5.0, 9.5, 16, 1, true), sMat); c.position.set(0, 4.8, pz); ultraOnlyGroup.add(c); });
+      const sMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      [-18, 0, 18].forEach(pz => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 5.2, 9.8, 16, 1, true), sMat); c.position.set(0, 4.9, pz); ultraOnlyGroup.add(c); });
     }
     spawnMapGltfProps(mapId);
   }
@@ -2898,11 +3092,10 @@ window.addEventListener('load', () => {
       ...Object.values(WEAPON_GLB_MAP).map(x => x.url),
       ...Object.values(SCOPE_GLB_MAP),
       SILENCER_GLB_URL,
-      './models/weapons/crate-small.glb',
-      './models/weapons/crate-wide.glb',
       './models/weapons/grenade-a.glb',
       './models/weapons/grenade-b.glb',
       './models/weapons/smoke.glb',
+      ...EXTRA_MAP_GLB_URLS,
       ...Object.values(AVATARS).map(a => a.model),
       ...Object.values(MAP_GLB_PROPS).flat().map(p => p.url)
     ]);
@@ -2930,7 +3123,8 @@ window.addEventListener('load', () => {
         attachCharacterGlb(p.mesh, p.avatar || 'ranger', p.team);
         setCharacterWeaponVisual(p.mesh, p.gun, true);
       });
-      spawnMapGltfProps(selectedMapId);
+      if (!matchActive) buildArenaMap(selectedMapId);
+      else spawnMapGltfProps(selectedMapId);
       warmupCoreAudio();
     }).catch(() => {});
   }
@@ -5039,6 +5233,8 @@ window.addEventListener('load', () => {
   const btnScope = document.getElementById('btnScope');
   btnScope.addEventListener('touchstart', e => { if (editingLayout) return; e.preventDefault(); e.stopPropagation(); setScoped(settings.scopeMode === 'hold' ? true : !player.isScoped); }, { passive: false });
   btnScope.addEventListener('touchend', e => { if (editingLayout) return; e.preventDefault(); e.stopPropagation(); if (settings.scopeMode === 'hold') setScoped(false); }, { passive: false });
+  btnScope.addEventListener('mousedown', e => { if (editingLayout) return; e.preventDefault(); e.stopPropagation(); setScoped(settings.scopeMode === 'hold' ? true : !player.isScoped); });
+  btnScope.addEventListener('mouseup', e => { if (editingLayout) return; if (settings.scopeMode === 'hold') setScoped(false); });
   [['btnPeekL', -1], ['btnPeekR', 1]].forEach(([id, d]) => { const b = document.getElementById(id); b.addEventListener('touchstart', e => { if (editingLayout) return; e.preventDefault(); e.stopPropagation(); if (settings.peekMode === 'hold') setPeekState(d); else togglePeek(d); }, { passive: false }); b.addEventListener('touchend', e => { if (editingLayout) return; e.preventDefault(); e.stopPropagation(); if (settings.peekMode === 'hold' && player.peekDir === d) setPeekState(0); }, { passive: false }); });
 
   // === PUBG-STYLE SHOOTER GYROSCOPE (Native 200Hz SensorManager + Orientation-Aware WebView Fallback) ===
@@ -5282,7 +5478,34 @@ window.addEventListener('load', () => {
     eyeMouseDown = false; player.freeLookActive = false; btnEye.classList.remove('active');
   });
 
-  function setScoped(active) { player.isScoped = active; if (active) { player.freeLookActive = false; btnEye.classList.remove('active'); } document.getElementById('btnScope').classList.toggle('active', active); document.getElementById('crosshair').classList.toggle('scoped', active); const st = getActiveGunState(), g = st.gun, sc = st.scope, isOptic = g === 'KAR98' || g === 'AWM' || sc === 'X4' || sc === 'X6'; document.getElementById('scopeOverlay').classList.toggle('hidden', !(active && isOptic)); player.mesh.visible = !(active && isOptic); }
+  const SCOPE_RETICLES = {
+    IRON: `<div class="scope-lens-holo"><svg viewBox="0 0 220 220" width="220" height="220"><circle cx="110" cy="110" r="36" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="1.6" stroke-dasharray="14 10"/><line x1="110" y1="62" x2="110" y2="86" stroke="#38bdf8" stroke-width="1.6"/><line x1="110" y1="134" x2="110" y2="158" stroke="#38bdf8" stroke-width="1.6"/><line x1="62" y1="110" x2="86" y2="110" stroke="#38bdf8" stroke-width="1.6"/><line x1="134" y1="110" x2="158" y2="110" stroke="#38bdf8" stroke-width="1.6"/><circle cx="110" cy="110" r="2.6" fill="#38bdf8" stroke="#090e17" stroke-width="0.8"/></svg><span class="scope-badge">IRON ADS</span></div>`,
+    RED_DOT: `<div class="scope-lens-holo"><svg viewBox="0 0 220 220" width="220" height="220"><rect x="34" y="34" width="152" height="152" rx="34" fill="rgba(14,165,233,0.03)" stroke="rgba(148,163,184,0.42)" stroke-width="3"/><circle cx="110" cy="110" r="24" fill="none" stroke="rgba(239,68,68,0.62)" stroke-width="1.5" stroke-dasharray="10 6"/><circle cx="110" cy="110" r="3.4" fill="#ef4444"/><circle cx="110" cy="110" r="6.5" fill="none" stroke="rgba(248,113,113,0.45)" stroke-width="1"/></svg><span class="scope-badge">RED DOT</span></div>`,
+    X2: `<div class="scope-lens-holo"><svg viewBox="0 0 260 260" width="260" height="260"><circle cx="130" cy="130" r="96" fill="rgba(56,189,248,0.04)" stroke="rgba(148,163,184,0.55)" stroke-width="4"/><circle cx="130" cy="130" r="28" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="22 8"/><line x1="130" y1="68" x2="130" y2="96" stroke="rgba(34,211,238,0.75)" stroke-width="1.4"/><line x1="130" y1="142" x2="130" y2="190" stroke="rgba(34,211,238,0.75)" stroke-width="1.4"/><line x1="68" y1="130" x2="96" y2="130" stroke="rgba(34,211,238,0.75)" stroke-width="1.4"/><line x1="164" y1="130" x2="192" y2="130" stroke="rgba(34,211,238,0.75)" stroke-width="1.4"/><circle cx="130" cy="148" r="1.8" fill="#22d3ee"/><circle cx="130" cy="162" r="1.8" fill="#22d3ee"/><circle cx="130" cy="130" r="3" fill="#facc15"/></svg><span class="scope-badge">2X HOLO</span></div>`,
+    X4: `<div class="scope-lens-sniper"><svg viewBox="0 0 420 420" width="100%" height="100%"><circle cx="210" cy="210" r="196" fill="none" stroke="#0f172a" stroke-width="14"/><circle cx="210" cy="210" r="189" fill="none" stroke="rgba(56,189,248,0.35)" stroke-width="2"/><line x1="22" y1="210" x2="194" y2="210" stroke="rgba(15,23,42,0.88)" stroke-width="1.6"/><line x1="226" y1="210" x2="398" y2="210" stroke="rgba(15,23,42,0.88)" stroke-width="1.6"/><line x1="210" y1="22" x2="210" y2="194" stroke="rgba(15,23,42,0.88)" stroke-width="1.6"/><line x1="210" y1="226" x2="210" y2="398" stroke="rgba(15,23,42,0.88)" stroke-width="1.6"/><line x1="22" y1="210" x2="108" y2="210" stroke="#090e17" stroke-width="4.5"/><line x1="312" y1="210" x2="398" y2="210" stroke="#090e17" stroke-width="4.5"/><line x1="210" y1="312" x2="210" y2="398" stroke="#090e17" stroke-width="4.5"/><polyline points="200,222 210,210 220,222" fill="none" stroke="#ef4444" stroke-width="2"/><circle cx="210" cy="210" r="2.6" fill="#ef4444"/><line x1="202" y1="238" x2="218" y2="238" stroke="#0f172a" stroke-width="1.5"/><line x1="204" y1="256" x2="216" y2="256" stroke="#0f172a" stroke-width="1.5"/><line x1="205" y1="274" x2="215" y2="274" stroke="#0f172a" stroke-width="1.5"/></svg><span class="scope-badge">4X ACOG</span></div>`,
+    X6: `<div class="scope-lens-sniper"><svg viewBox="0 0 420 420" width="100%" height="100%"><circle cx="210" cy="210" r="196" fill="none" stroke="#090e17" stroke-width="16"/><circle cx="210" cy="210" r="188" fill="none" stroke="rgba(250,204,21,0.35)" stroke-width="2"/><line x1="22" y1="210" x2="196" y2="210" stroke="rgba(9,14,23,0.9)" stroke-width="1.3"/><line x1="224" y1="210" x2="398" y2="210" stroke="rgba(9,14,23,0.9)" stroke-width="1.3"/><line x1="210" y1="22" x2="210" y2="196" stroke="rgba(9,14,23,0.9)" stroke-width="1.3"/><line x1="210" y1="224" x2="210" y2="398" stroke="rgba(9,14,23,0.9)" stroke-width="1.3"/><line x1="22" y1="210" x2="96" y2="210" stroke="#020617" stroke-width="5.5"/><line x1="324" y1="210" x2="398" y2="210" stroke="#020617" stroke-width="5.5"/><line x1="210" y1="324" x2="210" y2="398" stroke="#020617" stroke-width="5.5"/><circle cx="150" cy="210" r="2.2" fill="#0f172a"/><circle cx="174" cy="210" r="2.2" fill="#0f172a"/><circle cx="246" cy="210" r="2.2" fill="#0f172a"/><circle cx="270" cy="210" r="2.2" fill="#0f172a"/><circle cx="210" cy="236" r="2.2" fill="#0f172a"/><circle cx="210" cy="256" r="2.2" fill="#0f172a"/><circle cx="210" cy="276" r="2.2" fill="#0f172a"/><circle cx="210" cy="296" r="2.2" fill="#0f172a"/><circle cx="210" cy="210" r="2.6" fill="#ef4444"/><circle cx="210" cy="210" r="14" fill="none" stroke="rgba(239,68,68,0.45)" stroke-width="1"/></svg><span class="scope-badge">6X MAGNUM</span></div>`
+  };
+  function setScoped(active) {
+    player.isScoped = active;
+    if (active) { player.freeLookActive = false; btnEye.classList.remove('active'); }
+    document.getElementById('btnScope').classList.toggle('active', active);
+    const ch = document.getElementById('crosshair');
+    ch.classList.toggle('scoped', active);
+    ch.classList.toggle('hidden', active);
+    const ov = document.getElementById('scopeOverlay');
+    const st = getActiveGunState(), g = st.gun;
+    let sc = st.scope || 'RED_DOT';
+    if ((g === 'KAR98' || g === 'AWM') && (sc === 'IRON' || sc === 'RED_DOT')) sc = 'X6';
+    const isSniper = sc === 'X4' || sc === 'X6';
+    ov.classList.toggle('hidden', !active);
+    ov.classList.toggle('mode-sniper', active && isSniper);
+    ov.classList.toggle('mode-holo', active && !isSniper);
+    if (active) {
+      const targetHtml = SCOPE_RETICLES[sc] || SCOPE_RETICLES.RED_DOT;
+      if (ov.dataset.scopeKey !== sc) { ov.innerHTML = targetHtml; ov.dataset.scopeKey = sc; }
+    }
+    player.mesh.visible = !active;
+  }
   function toggleCrouch() {
     if (player.isCrouching && hasLowCeilingAbove(player)) {
       showMechBanner('LOW CEILING — CROUCHING REQUIRED', '#f59e0b');
@@ -5351,12 +5574,14 @@ window.addEventListener('load', () => {
     applyGyroForFrame();
 
     if (!matchActive) {
+      if (typeof lobbyPodium !== 'undefined') lobbyPodium.visible = true;
       player.pos.set(0, 0, 14); player.mesh.position.copy(player.pos); player.mesh.visible = true; player.mesh.scale.y = 1.0; player.mesh.rotation.y = player.lobbyRotY;
       animateCharacterLegs(player.mesh, 0, now / 1000, dt, false);
       animateWeaponPose(player.mesh, false, dt);
-      camera.fov = 52; camera.updateProjectionMatrix();
-      camera.position.set(0.35, 1.55, 18.2); camera.lookAt(0.2, 1.25, 14); renderer.render(scene, camera); return;
+      camera.fov = 50; camera.updateProjectionMatrix();
+      camera.position.set(0.32, 1.48, 17.85); camera.lookAt(0.14, 1.15, 14); renderer.render(scene, camera); return;
     }
+    if (typeof lobbyPodium !== 'undefined') lobbyPodium.visible = false;
 
     if (!airdropCrateObj) {
       airdropTimer = Math.max(0, airdropTimer - dt);
@@ -5701,6 +5926,7 @@ window.addEventListener('load', () => {
         player.freeLookPitch = Math.abs(player.freeLookPitch) < 0.001 ? 0 : player.freeLookPitch * flDecay;
       }
       updateCameraWithWallAvoidance(1.72 - 0.64 * player.crouchSmooth, player.camSideSmooth, player.camDistSmooth, sY, cY, dt);
+      player.mesh.visible = !(player.isScoped || player.camSafeSmooth < 0.75);
 
       if (now - lastNetSend >= 33) {
         lastNetSend = now;
@@ -5851,7 +6077,7 @@ window.addEventListener('load', () => {
       slideRollingCart, detonateFrag, toggleCrouch, resolveEntityPhysics,
       getSurfaceHeightAt, hasLowCeilingAbove, buildArenaMap, fireWeapon,
       applyGyroForFrame, calibrateGyroscope, connectHotspotRelay, disconnectHotspotClient,
-      triggerEnemyPing, receiveTeamPingMark, showMatchResults,
+      triggerEnemyPing, receiveTeamPingMark, showMatchResults, setScoped, playWeaponSound,
       renderOverview: (x, y, z, lx, ly, lz) => {
         camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); camera.updateMatrixWorld();
         renderer.render(scene, camera);
