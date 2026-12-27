@@ -1449,7 +1449,7 @@ window.addEventListener('load', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(PIXEL_RATIO);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.24; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.28; renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
@@ -2102,7 +2102,7 @@ window.addEventListener('load', () => {
   }
 
   function createCrateWoodTexture() {
-    return makePixelTex(pxCanvas((ctx, s) => {
+    const tex = makePixelTex(pxCanvas((ctx, s) => {
       ctx.fillStyle = '#a86b3a'; ctx.fillRect(0, 0, s, s);
       for (let y = 0; y < s; y += 10) { ctx.fillStyle = '#693916'; ctx.fillRect(0, y, s, 2); ctx.fillStyle = '#c4864f'; ctx.fillRect(0, y + 2, s, 1); }
       ctx.fillStyle = '#6d3d1a'; ctx.fillRect(0, 0, s, 4); ctx.fillRect(0, s - 4, s, 4); ctx.fillRect(0, 0, 4, s); ctx.fillRect(s - 4, 0, 4, s);
@@ -2113,6 +2113,13 @@ window.addEventListener('load', () => {
         ctx.fillStyle = '#475569';
       });
     }), 1, 1);
+    const bumpSrc = makePixelTex(pxCanvas((ctx, s) => {
+      ctx.fillStyle = '#989898'; ctx.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 10) { ctx.fillStyle = '#484848'; ctx.fillRect(0, y, s, 2); ctx.fillStyle = '#c8c8c8'; ctx.fillRect(0, y + 2, s, 1); }
+      ctx.fillStyle = '#d8d8d8'; ctx.fillRect(0, 0, s, 4); ctx.fillRect(0, s - 4, s, 4); ctx.fillRect(0, 0, 4, s); ctx.fillRect(s - 4, 0, 4, s);
+    }), 1, 1, true);
+    tex.userData = { bumpSrc, bumpScale: 0.042 };
+    return tex;
   }
 
   function createHazardTex(ry = 1, rx = 1) {
@@ -4234,9 +4241,13 @@ window.addEventListener('load', () => {
     charMesh.userData.swapDip = 0.28;
   }
   function triggerMuzzleFlash(cm, wo) {
-    cm.userData.muzzleFlashTimer = 0.048; const mod = cm.userData.gunHolder.children[0];
-    if (mod && mod.userData.muzzleFlash) { mod.userData.muzzleFlash.visible = true; mod.userData.muzzleFlash.rotation.z = Math.random() * Math.PI * 2; }
-    if (wo) { dynamicMuzzleLight.position.copy(wo); dynamicMuzzleLight.intensity = 7.5; muzzleLightTimer = 0.06; }
+    cm.userData.muzzleFlashTimer = 0.052; const mod = cm.userData.gunHolder.children[0];
+    if (mod && mod.userData.muzzleFlash) {
+      mod.userData.muzzleFlash.visible = true;
+      mod.userData.muzzleFlash.rotation.z = Math.random() * Math.PI * 2;
+      mod.userData.muzzleFlash.scale.setScalar(0.88 + Math.random() * 0.44);
+    }
+    if (wo) { dynamicMuzzleLight.position.copy(wo); dynamicMuzzleLight.intensity = 9.5; muzzleLightTimer = 0.072; }
   }
   function updateMuzzleFlash(cm, dt) { if (cm.userData.muzzleFlashTimer > 0) { cm.userData.muzzleFlashTimer -= dt; if (cm.userData.muzzleFlashTimer <= 0) { const mod = cm.userData.gunHolder.children[0]; if (mod && mod.userData.muzzleFlash) mod.userData.muzzleFlash.visible = false; } } }
   function updateBotHpBarVisual(bot) {
@@ -4348,14 +4359,17 @@ window.addEventListener('load', () => {
     u.swapDip = (u.swapDip || 0) * Math.exp(-11 * dt);
     const sb = u.strideBlend || 0, sp = u.stridePhase || 0;
     const isSidearm = Boolean(WEAPONS[u.weaponType]?.isSidearm);
-    const swayX = Math.sin(sp * 0.5) * 0.014 * sb;
-    const swayY = Math.abs(Math.cos(sp)) * 0.016 * sb + Math.sin(u.animTime * 2.1) * 0.005 * (1 - sb);
+    const breathX = Math.cos(u.animTime * 1.45) * 0.004 * (1 - sb);
+    const breathY = Math.sin(u.animTime * 2.15) * 0.006 * (1 - sb);
+    const swayX = Math.sin(sp * 0.5) * 0.018 * sb + breathX;
+    const swayY = Math.abs(Math.cos(sp)) * 0.021 * sb + breathY;
     h.position.x = (isSidearm ? 0.15 : 0.17) + swayX;
     h.position.y = 1.09 - u.swapDip * 0.45 + swayY;
     h.position.z = (isSidearm ? -0.35 : -0.33) + u.gunKickZ;
     const kLerp = 1 - Math.exp(-15 * dt);
+    const sprintRoll = Math.sin(sp * 0.5) * 0.045 * sb;
     const tgtRx = (isReloading ? 0.62 + Math.sin(u.animTime * 8.5) * 0.09 : 0) + u.gunKickPitch - u.swapDip * 0.7;
-    const tgtRz = isReloading ? -0.44 : 0;
+    const tgtRz = (isReloading ? -0.44 : 0) + sprintRoll;
     h.rotation.x += (tgtRx - h.rotation.x) * kLerp;
     h.rotation.z += (tgtRz - h.rotation.z) * kLerp;
     applyGlbTwoHandGrip(m);
@@ -5628,14 +5642,14 @@ window.addEventListener('load', () => {
       if (selectedMapId === 'canyon') effColor = 0xfbbf24;
       else if (selectedMapId === 'dockyard') effColor = 0xe0f2fe;
     }
-    const n = settings.quality === 'ultra' ? count : Math.ceil(count * 0.5);
+    const n = settings.quality === 'ultra' ? Math.ceil(count * 1.25) : (settings.quality === 'high' ? count : Math.ceil(count * 0.5));
     for (let i = 0; i < n; i++) {
       const s = sparkParticles[sparkCursor];
       sparkCursor = (sparkCursor + 1) % sparkParticles.length;
       s.mesh.material.color.setHex(effColor);
       s.mesh.position.copy(pos);
-      s.vel.set((Math.random() - 0.5) * 8, 1.6 + Math.random() * 5, (Math.random() - 0.5) * 8);
-      s.life = 0.22 + Math.random() * 0.16;
+      s.vel.set((Math.random() - 0.5) * 9.5, 1.9 + Math.random() * 5.6, (Math.random() - 0.5) * 9.5);
+      s.life = 0.24 + Math.random() * 0.18;
       s.mesh.visible = true;
     }
   }
@@ -6037,7 +6051,15 @@ window.addEventListener('load', () => {
       ring.style.opacity = '1'; setTimeout(() => { ring.style.opacity = '0'; }, 500);
       document.getElementById('hitFlashOverlay').style.opacity = '1'; setTimeout(() => { document.getElementById('hitFlashOverlay').style.opacity = '0'; }, 120);
     }
-    addCameraShake(0.07); updateHUD();
+    const vig = document.getElementById('lowHpVignette');
+    if (vig) {
+      vig.style.opacity = '0.62';
+      setTimeout(() => {
+        const pct = Math.max(0, (player.hp / MAX_HP) * 100);
+        vig.style.opacity = pct < 32 ? `${Math.min(0.85, (32 - pct) / 30)}` : '0';
+      }, 220);
+    }
+    addCameraShake(0.08); updateHUD();
     if (player.hp <= 0) {
       showDeathDirectionBanner(killerName, label, sourcePos, isHead);
       matchStats.deaths++; matchStats.streak = 0;
