@@ -22,11 +22,16 @@ var conveyors: Array[Dictionary] = []
 var steam_vents: Array[Dictionary] = []
 var remote_players: Dictionary = {}
 
+var fps_guard: SmartFPSGuard = null
+
 @onready var hud = $HUD
 @onready var player = $Player
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	fps_guard = SmartFPSGuard.new()
+	add_child(fps_guard)
+	fps_guard.quality_adjusted.connect(func(tier_name, _scale): hud.add_kill_feed("🌡️ %s ACTIVE" % tier_name))
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	_build_lobby_showcase()

@@ -112,12 +112,12 @@ func update_hp(hp: float, max_hp: float) -> void:
 	hp_bar.max_value = max_hp
 	hp_bar.value = maxf(0.0, hp)
 
-func update_weapon(w: Dictionary) -> void:
-	weapon_label.text = "%s  %d / %d" % [w["name"], w["mag"], w["reserve"]]
-	fire_mode_btn.text = "AUTO" if w["auto"] else "SINGLE"
+func update_weapon_ui(w_name: String, mag: int, reserve: int, mode_str: String) -> void:
+	weapon_label.text = "%s  %d / %d" % [w_name, mag, reserve]
+	fire_mode_btn.text = mode_str
 
-func update_frag(count: int) -> void:
-	frag_btn.text = "FRAG (%d)" % count
+func update_throwable(t_name: String, count: int) -> void:
+	frag_btn.text = "%s (%d)" % [t_name, count]
 
 func update_heal(count: int) -> void:
 	heal_btn.text = "HEAL (%d)" % count
@@ -162,8 +162,12 @@ func _on_ads_sens_changed(val: float) -> void:
 func _on_gyro_toggled(on: bool) -> void:
 	player.gyro_enabled = on
 
-func _on_fps_30() -> void: Engine.max_fps = 30
-func _on_fps_60() -> void: Engine.max_fps = 60
+func _on_fps_30() -> void:
+	Engine.max_fps = 30
+	if gm.fps_guard: gm.fps_guard.target_fps = 30
+func _on_fps_60() -> void:
+	Engine.max_fps = 60
+	if gm.fps_guard: gm.fps_guard.target_fps = 60
 
 func _on_end_match_early() -> void:
 	settings_panel.visible = false
@@ -177,7 +181,8 @@ func _on_jump_pressed() -> void: player.trigger_jump()
 func _on_reload_pressed() -> void: player.reload_weapon()
 func _on_switch_gun_pressed() -> void: player.cycle_weapon()
 func _on_fire_mode_pressed() -> void: player.toggle_fire_mode()
-func _on_frag_pressed() -> void: player.throw_frag()
+func _on_frag_pressed() -> void: player.throw_current()
+func _on_swap_throw_pressed() -> void: player.cycle_throwable()
 func _on_heal_pressed() -> void: player.use_medkit()
 func _on_peek_l_pressed() -> void: player.toggle_peek(-1)
 func _on_peek_r_pressed() -> void: player.toggle_peek(1)

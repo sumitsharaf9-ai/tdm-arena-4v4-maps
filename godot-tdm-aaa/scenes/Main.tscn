@@ -385,11 +385,24 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 60.0
+offset_left = 55.0
 offset_top = -124.0
-offset_right = 160.0
+offset_right = 145.0
 offset_bottom = -88.0
 text = "FRAG (2)"
+
+[node name="SwapThrowBtn" type="Button" parent="HUD/TouchButtons"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 150.0
+offset_top = -124.0
+offset_right = 190.0
+offset_bottom = -88.0
+text = "⇄"
 
 [node name="LobbyPanel" type="Panel" parent="HUD"]
 anchors_preset = 8
@@ -637,6 +650,7 @@ text = "RETURN TO LOBBY"
 [connection signal="pressed" from="HUD/TouchButtons/SwitchGunBtn" to="HUD" method="_on_switch_gun_pressed"]
 [connection signal="pressed" from="HUD/TouchButtons/FireModeBtn" to="HUD" method="_on_fire_mode_pressed"]
 [connection signal="pressed" from="HUD/TouchButtons/FragBtn" to="HUD" method="_on_frag_pressed"]
+[connection signal="pressed" from="HUD/TouchButtons/SwapThrowBtn" to="HUD" method="_on_swap_throw_pressed"]
 [connection signal="pressed" from="HUD/LobbyPanel/LobbySettingsBtn" to="HUD" method="_on_settings_pressed"]
 [connection signal="pressed" from="HUD/LobbyPanel/MapWarehouse" to="HUD" method="_on_map_warehouse"]
 [connection signal="pressed" from="HUD/LobbyPanel/MapCyberlab" to="HUD" method="_on_map_cyberlab"]
