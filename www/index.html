@@ -595,21 +595,21 @@
   <div id="lobbyRotateHint">⇄ SWIPE CHARACTER TO ROTATE 360°</div>
 
   <div id="lobbyRightPanel" class="lobby-interactive">
-    <div id="lobbySlot0" class="slot-card selected">
+    <div id="lobbySlot0" class="slot-card selected hidden">
       <div class="slot-card-top"><span>SLOT 1</span><span id="lobbyGun0Scope" class="scope-pill">RED DOT</span></div>
       <div class="slot-card-name"><span id="lobbyGun0Name">M416</span><span id="lobbyGun0Icon"></span></div>
       <div class="stat-row"><span>DMG</span><div class="stat-track"><div id="stat0Dmg" class="stat-fill" style="width:55%"></div></div></div>
       <div class="stat-row"><span>ROF</span><div class="stat-track"><div id="stat0Rof" class="stat-fill" style="width:80%"></div></div></div>
     </div>
 
-    <div id="lobbySlot1" class="slot-card">
+    <div id="lobbySlot1" class="slot-card hidden">
       <div class="slot-card-top"><span>SLOT 2</span><span id="lobbyGun1Scope" class="scope-pill">IRON</span></div>
       <div class="slot-card-name"><span id="lobbyGun1Name">UMP45</span><span id="lobbyGun1Icon"></span></div>
       <div class="stat-row"><span>DMG</span><div class="stat-track"><div id="stat1Dmg" class="stat-fill" style="width:45%"></div></div></div>
       <div class="stat-row"><span>ROF</span><div class="stat-track"><div id="stat1Rof" class="stat-fill" style="width:92%"></div></div></div>
     </div>
 
-    <button id="openArmoryBtn" type="button"><span>📁 GUNS & SCOPES</span><span>OPEN ▾</span></button>
+    <button id="openArmoryBtn" type="button"><span>🎒 LOADOUT</span><span>OPEN ▾</span></button>
   </div>
 
   <div id="armoryDrawer" class="lobby-interactive hidden"></div>
@@ -835,6 +835,14 @@
       <span class="red-score"><span id="redScore">0</span> RED</span>
     </div>
     <div id="switchHudRow" class="hidden"></div>
+  </div>
+  <button id="btnInGameLoadout" class="hud-btn hud-pill" style="left:10px; top:10px; padding:5px 10px; font-size:10px; font-weight:900; border-color:#f59e0b; color:#facc15; z-index:35;" type="button">🎒 LOADOUT</button>
+  <div id="inGameLoadoutModal" class="hidden" style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px,92vw); background:rgba(9,14,24,0.96); border:1.5px solid #f59e0b; border-radius:14px; padding:12px 14px; z-index:68; pointer-events:auto; box-shadow:0 20px 44px rgba(0,0,0,0.88);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:12px; font-weight:900; color:#facc15;">🎒 SELECT TDM LOADOUT</span>
+      <button id="closeInGameLoadoutBtn" class="armory-close-btn" type="button">CLOSE ✕</button>
+    </div>
+    <div id="inGameLoadoutGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
   </div>
 
   <div id="killstreakBanner" class="hidden">DOUBLE KILL!</div>
@@ -5701,6 +5709,8 @@ window.addEventListener('load', () => {
 
   const _hudCache = { slotKey: '', modeKey: '', healKey: '', throwKey: '', hpPct: -1 };
   function updateHUD() {
+    const kdEl = document.getElementById('personalKdTag');
+    if (kdEl) kdEl.textContent = `K ${matchStats.kills} / D ${matchStats.deaths}${matchStats.assists ? ` / A ${matchStats.assists}` : ''}`;
     const g0 = player.slots[0], g1 = player.slots[1], g2 = player.slots[2];
     const w0 = WEAPONS[g0.gun], w1 = WEAPONS[g1.gun], w2 = WEAPONS[g2.gun];
     const b1 = document.getElementById('btnGun1'), b2 = document.getElementById('btnGun2'), b3 = document.getElementById('btnGun3');
@@ -5984,6 +5994,81 @@ window.addEventListener('load', () => {
     });
     setCharacterWeaponVisual(player.mesh, player.slots[activeLobbySlot].gun);
   }
+  const DEFAULT_LOADOUTS = [
+    { name: 'LOADOUT 1', gun0: 'M416', gun1: 'UMP45' },
+    { name: 'LOADOUT 2', gun0: 'AKM', gun1: 'S12K' },
+    { name: 'LOADOUT 3', gun0: 'KAR98', gun1: 'UMP45' },
+    { name: 'LOADOUT 4', gun0: 'FAMAS', gun1: 'MINI14' }
+  ];
+  let loadoutPresets = DEFAULT_LOADOUTS.map(l => ({ ...l }));
+  let activeLoadoutIdx = 0;
+  try {
+    const rawL = localStorage.getItem('tdm_loadouts_v1');
+    if (rawL) {
+      const parsedL = JSON.parse(rawL);
+      if (Array.isArray(parsedL.presets) && parsedL.presets.length === 4) loadoutPresets = parsedL.presets;
+      if (typeof parsedL.activeIdx === 'number') activeLoadoutIdx = Math.max(0, Math.min(3, parsedL.activeIdx));
+    }
+  } catch (e) {}
+  function saveLoadoutPresets() {
+    try { localStorage.setItem('tdm_loadouts_v1', JSON.stringify({ activeIdx: activeLoadoutIdx, presets: loadoutPresets })); } catch (e) {}
+  }
+  function applyLoadoutPreset(idx, inGame = false) {
+    activeLoadoutIdx = Math.max(0, Math.min(3, idx));
+    const lp = loadoutPresets[activeLoadoutIdx] || DEFAULT_LOADOUTS[0];
+    [lp.gun0, lp.gun1].forEach((gk, i) => {
+      const gunKey = WEAPONS[gk] ? gk : 'M416';
+      const w = WEAPONS[gunKey];
+      player.slots[i].gun = gunKey;
+      player.slots[i].mag = w.magSize;
+      player.slots[i].reserve = w.startReserve;
+      player.slots[i].auto = w.canAuto;
+      player.slots[i].scope = getGunScope(gunKey);
+    });
+    saveLoadoutPresets();
+    if (inGame) {
+      cancelCast();
+      setCharacterWeaponVisual(player.mesh, getActiveGunState().gun);
+      setScoped(false);
+      updateHUD();
+      playSfxFile('./sfx/confirmation_001.ogg', 0.24);
+      showMechBanner(`🎒 ${lp.name}: ${WEAPONS[lp.gun0].name} + ${WEAPONS[lp.gun1].name}`, '#facc15');
+    } else {
+      refreshLobbyLoadoutUI();
+    }
+  }
+  applyLoadoutPreset(activeLoadoutIdx, false);
+
+  function renderInGameLoadoutGrid() {
+    const grid = document.getElementById('inGameLoadoutGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    loadoutPresets.forEach((lp, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const act = idx === activeLoadoutIdx;
+      btn.style.cssText = `text-align:left; padding:8px 10px; border-radius:10px; border:1.5px solid ${act ? '#f59e0b' : '#334155'}; background:${act ? 'rgba(245,158,11,0.2)' : '#1e293b'}; color:#fff; cursor:pointer;`;
+      btn.innerHTML = `<div style="font-size:10px; font-weight:900; color:${act ? '#facc15' : '#38bdf8'};">${lp.name}${act ? ' ✓' : ''}</div><div style="font-size:12px; font-weight:800; margin-top:2px;">${WEAPONS[lp.gun0]?.name || lp.gun0} + ${WEAPONS[lp.gun1]?.name || lp.gun1}</div>`;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        applyLoadoutPreset(idx, true);
+        document.getElementById('inGameLoadoutModal').classList.add('hidden');
+      });
+      grid.appendChild(btn);
+    });
+  }
+  const btnInGameLoadout = document.getElementById('btnInGameLoadout');
+  if (btnInGameLoadout) btnInGameLoadout.addEventListener('click', e => {
+    e.stopPropagation();
+    renderInGameLoadoutGrid();
+    document.getElementById('inGameLoadoutModal').classList.toggle('hidden');
+  });
+  const closeInGameLoadoutBtn = document.getElementById('closeInGameLoadoutBtn');
+  if (closeInGameLoadoutBtn) closeInGameLoadoutBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    document.getElementById('inGameLoadoutModal').classList.add('hidden');
+  });
+
   const lobbyRightPanel = document.getElementById('lobbyRightPanel');
   const armoryDrawer = document.getElementById('armoryDrawer');
   function buildArmoryDrawer() {
@@ -5992,16 +6077,37 @@ window.addEventListener('load', () => {
     const curGun = curSlot.gun;
     const hdr = document.createElement('div');
     hdr.className = 'armory-header';
-    hdr.innerHTML = `<span>📁 GUNS &amp; SCOPES FOLDER</span>`;
+    hdr.innerHTML = `<span>🎒 BGMI LOADOUTS &amp; SCOPES</span>`;
     const closeBtn = document.createElement('button');
     closeBtn.className = 'armory-close-btn';
     closeBtn.textContent = 'DONE ✕';
     closeBtn.addEventListener('click', e => {
       e.stopPropagation();
+      loadoutPresets[activeLoadoutIdx].gun0 = player.slots[0].gun;
+      loadoutPresets[activeLoadoutIdx].gun1 = player.slots[1].gun;
+      saveLoadoutPresets();
       armoryDrawer.classList.add('hidden');
     });
     hdr.appendChild(closeBtn);
     armoryDrawer.appendChild(hdr);
+
+    const lTabs = document.createElement('div');
+    lTabs.className = 'armory-slot-tabs';
+    loadoutPresets.forEach((lp, idx) => {
+      const lb = document.createElement('button');
+      lb.type = 'button';
+      lb.className = 'armory-tab' + (activeLoadoutIdx === idx ? ' active' : '');
+      lb.textContent = `L${idx + 1}`;
+      lb.addEventListener('click', e => {
+        e.stopPropagation();
+        loadoutPresets[activeLoadoutIdx].gun0 = player.slots[0].gun;
+        loadoutPresets[activeLoadoutIdx].gun1 = player.slots[1].gun;
+        applyLoadoutPreset(idx, false);
+        buildArmoryDrawer();
+      });
+      lTabs.appendChild(lb);
+    });
+    armoryDrawer.appendChild(lTabs);
 
     const tabs = document.createElement('div');
     tabs.className = 'armory-slot-tabs';
