@@ -950,14 +950,6 @@
     </div>
     <div id="switchHudRow" class="hidden"></div>
   </div>
-  <button id="btnInGameLoadout" class="hud-btn hud-pill" style="left:10px; top:10px; padding:5px 10px; font-size:10px; font-weight:900; border-color:#f59e0b; color:#facc15; z-index:35;" type="button">🎒 LOADOUT</button>
-  <div id="inGameLoadoutModal" class="hidden" style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px,92vw); background:rgba(9,14,24,0.96); border:1.5px solid #f59e0b; border-radius:14px; padding:12px 14px; z-index:68; pointer-events:auto; box-shadow:0 20px 44px rgba(0,0,0,0.88);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="font-size:12px; font-weight:900; color:#facc15;">🎒 SELECT TDM LOADOUT</span>
-      <button id="closeInGameLoadoutBtn" class="armory-close-btn" type="button">CLOSE ✕</button>
-    </div>
-    <div id="inGameLoadoutGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
-  </div>
 
   <div id="killstreakBanner" class="hidden">DOUBLE KILL!</div>
   <div id="airdropBanner" class="hidden">📦 EXCLUSIVE AIRDROP INBOUND!</div>
@@ -987,6 +979,7 @@
 <div id="touchLayer" class="hidden">
   <div id="floatingJoy" class="hidden"><div id="floatingKnob"></div></div>
 
+  <button id="btnInGameLoadout" class="hud-btn hud-pill" style="left:10px; top:10px; padding:5px 10px; font-size:10px; font-weight:900; border-color:#f59e0b; color:#facc15; z-index:35;" type="button">🎒 LOADOUT</button>
   <button id="settingsBtn" class="hud-btn hud-circle" data-hud-id="settingsBtn" data-label="SETTINGS">⚙️</button>
   <div id="radarBox" class="hud-btn" data-hud-id="radarBox" data-label="MAP RADAR">
     <canvas id="radarCanvas" width="144" height="144"></canvas>
@@ -1025,6 +1018,14 @@
     <button id="btnPickupAmmo" class="pickup-action ammo-action">PICK AMMO</button>
     <button id="btnPickupThrow" class="pickup-action" style="border-color:#fdba74; background:rgba(249,115,22,0.95);">PICK NADE</button>
   </div>
+</div>
+
+<div id="inGameLoadoutModal" class="hidden" style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(420px,92vw); background:rgba(9,14,24,0.96); border:1.5px solid #f59e0b; border-radius:14px; padding:12px 14px; z-index:68; pointer-events:auto; touch-action:auto; box-shadow:0 20px 44px rgba(0,0,0,0.88);">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+    <span style="font-size:12px; font-weight:900; color:#facc15;">🎒 SELECT TDM LOADOUT</span>
+    <button id="closeInGameLoadoutBtn" class="armory-close-btn" type="button">CLOSE ✕</button>
+  </div>
+  <div id="inGameLoadoutGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
 </div>
 
 <!-- Local Three.js first for offline APK readiness, with working CDN fallback -->
@@ -1871,6 +1872,7 @@ window.addEventListener('load', () => {
     g.scale.setScalar(scale);
     g.position.set(0, -bnd.min.y * scale, 0);
     const wrap = new THREE.Group();
+    wrap.userData.staticGlbProp = true;
     wrap.add(g);
     return wrap;
   }
@@ -1900,6 +1902,8 @@ window.addEventListener('load', () => {
     const cR = Math.cos(rotY), sR = Math.sin(rotY);
     g.position.set(-(cx * cR + cz * sR), -bnd.min.y * sy, -(-cx * sR + cz * cR));
     const wrap = new THREE.Group();
+    wrap.userData.staticGlbProp = true;
+    if (tintHex !== null) wrap.userData.tinted = true;
     wrap.add(g);
     return wrap;
   }
@@ -1916,6 +1920,7 @@ window.addEventListener('load', () => {
       anyLoaded = true;
       inst.position.set(p.x, p.y, p.z);
       inst.rotation.y = p.rotY || 0;
+      if (p.noCollider) inst.traverse(o => { if (o.isMesh) o.castShadow = false; });
       arenaGroup.add(inst);
 
       if (!p.noCollider) {
@@ -1955,10 +1960,13 @@ window.addEventListener('load', () => {
       const k = `${baseTex.uuid}:${rx}:${ry}`;
       if (_texRepeatCache.has(k)) return _texRepeatCache.get(k);
     }
+    const savedUD = baseTex.userData;
+    baseTex.userData = {};
     const t = baseTex.clone();
+    baseTex.userData = savedUD;
     t.repeat.set(rx, ry);
-    if (baseTex.userData && baseTex.userData.bumpSrc) {
-      t.userData = { bumpSrc: baseTex.userData.bumpSrc, bumpScale: baseTex.userData.bumpScale };
+    if (savedUD && savedUD.bumpSrc) {
+      t.userData = { bumpSrc: savedUD.bumpSrc, bumpScale: savedUD.bumpScale };
     }
     if (unique) t.userData = { ...(t.userData || {}), isAnimated: true };
     t.needsUpdate = true;
@@ -2682,12 +2690,122 @@ window.addEventListener('load', () => {
     }
   }
 
+  function instanceRepeatedGlbPropsInGroup(rootGroup) {
+    const propWraps = [];
+    for (let i = 0; i < rootGroup.children.length; i++) {
+      const ch = rootGroup.children[i];
+      if (ch.userData?.staticGlbProp && !ch.userData?.tinted) {
+        ch.updateMatrixWorld(true);
+        propWraps.push(ch);
+      }
+    }
+    if (propWraps.length < 2) return;
+    const buckets = new Map();
+    const singles = [];
+    for (let wi = 0; wi < propWraps.length; wi++) {
+      propWraps[wi].traverse(obj => {
+        if (!obj.isMesh || obj.isSkinnedMesh || obj.isInstancedMesh || !obj.geometry || !obj.material || Array.isArray(obj.material)) return;
+        const key = `${obj.geometry.uuid}|${obj.material.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}`;
+        let list = buckets.get(key);
+        if (!list) { list = []; buckets.set(key, list); }
+        list.push(obj);
+      });
+    }
+    buckets.forEach(list => {
+      if (list.length < 2) {
+        if (list.length === 1) singles.push(list[0]);
+        return;
+      }
+      const first = list[0];
+      const inst = new THREE.InstancedMesh(first.geometry, first.material, list.length);
+      inst.castShadow = first.castShadow;
+      inst.receiveShadow = first.receiveShadow;
+      for (let i = 0; i < list.length; i++) inst.setMatrixAt(i, list[i].matrixWorld);
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingSphere();
+      inst.matrixAutoUpdate = false;
+      inst.updateMatrix();
+      rootGroup.add(inst);
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].parent) list[i].parent.remove(list[i]);
+      }
+    });
+    singles.forEach(obj => { obj.matrixAutoUpdate = false; obj.updateMatrix(); });
+    for (let i = rootGroup.children.length - 1; i >= 0; i--) {
+      const ch = rootGroup.children[i];
+      if (ch.userData?.staticGlbProp) {
+        let hasMesh = false;
+        ch.traverse(o => { if (o.isMesh) hasMesh = true; });
+        if (!hasMesh) rootGroup.remove(ch);
+      }
+    }
+  }
+
+  const SPATIAL_CELL = 8;
+  const staticColliderGrid = new Map();
+  let dynamicColliders = [];
+  const _gridTmpCols = [];
+  let _gridQueryStamp = 1;
+  function gridCellKey(cx, cz) { return (cx + 512) * 1024 + (cz + 512); }
+  function buildStaticColliderGrid() {
+    staticColliderGrid.clear();
+    dynamicColliders = [];
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (c.isMoving) { dynamicColliders.push(c); continue; }
+      let x0, x1, z0, z1;
+      if (c.obb) {
+        const ex = Math.abs(c.cosA) * c.halfW + Math.abs(c.sinA) * c.halfD;
+        const ez = Math.abs(c.sinA) * c.halfW + Math.abs(c.cosA) * c.halfD;
+        x0 = c.cx - ex; x1 = c.cx + ex; z0 = c.cz - ez; z1 = c.cz + ez;
+      } else {
+        x0 = c.minX; x1 = c.maxX; z0 = c.minZ; z1 = c.maxZ;
+      }
+      const cx0 = Math.floor(x0 / SPATIAL_CELL), cx1 = Math.floor(x1 / SPATIAL_CELL);
+      const cz0 = Math.floor(z0 / SPATIAL_CELL), cz1 = Math.floor(z1 / SPATIAL_CELL);
+      for (let cx = cx0; cx <= cx1; cx++) {
+        for (let cz = cz0; cz <= cz1; cz++) {
+          const k = gridCellKey(cx, cz);
+          let bucket = staticColliderGrid.get(k);
+          if (!bucket) { bucket = []; staticColliderGrid.set(k, bucket); }
+          bucket.push(c);
+        }
+      }
+    }
+  }
+  function queryNearbyColliders(x, z, pad, outArr) {
+    if (staticColliderGrid.size === 0 && dynamicColliders.length === 0) return colliders;
+    outArr.length = 0;
+    _gridQueryStamp++;
+    const stamp = _gridQueryStamp;
+    for (let i = 0; i < dynamicColliders.length; i++) {
+      outArr.push(dynamicColliders[i]);
+    }
+    const cx0 = Math.floor((x - pad) / SPATIAL_CELL), cx1 = Math.floor((x + pad) / SPATIAL_CELL);
+    const cz0 = Math.floor((z - pad) / SPATIAL_CELL), cz1 = Math.floor((z + pad) / SPATIAL_CELL);
+    for (let cx = cx0; cx <= cx1; cx++) {
+      for (let cz = cz0; cz <= cz1; cz++) {
+        const bucket = staticColliderGrid.get(gridCellKey(cx, cz));
+        if (!bucket) continue;
+        for (let bi = 0; bi < bucket.length; bi++) {
+          const c = bucket[bi];
+          if (c._qStamp !== stamp) {
+            c._qStamp = stamp;
+            outArr.push(c);
+          }
+        }
+      }
+    }
+    return outArr;
+  }
+
   function clearGroup(g) {
     while (g.children.length > 0) {
       const ch = g.children[0];
       g.remove(ch);
       ch.traverse(obj => {
-        if (obj.isMesh) {
+        if (obj.isInstancedMesh) obj.dispose?.();
+        else if (obj.isMesh) {
           if (obj.userData?.ownedGeo && obj.geometry) obj.geometry.dispose();
           if (obj.userData?.ownedMat && obj.material) {
             if (Array.isArray(obj.material)) obj.material.forEach(mm => mm?.dispose?.());
@@ -3040,9 +3158,11 @@ window.addEventListener('load', () => {
     return true;
   }
 
+  const _gridSurfaceCols = [];
   function getSurfaceHeightAt(x, z, maxY = 10.0) {
     let bestY = 0.0;
-    for (const r of rampZones) {
+    for (let ri = 0; ri < rampZones.length; ri++) {
+      const r = rampZones[ri];
       if (r.axis === 'x') {
         if (z >= r.minZ && z <= r.maxZ && x >= Math.min(r.xStart, r.xEnd) && x <= Math.max(r.xStart, r.xEnd)) {
           const ry = r.yStart + ((x - r.xStart) / (r.xEnd - r.xStart)) * (r.yEnd - r.yStart);
@@ -3055,7 +3175,9 @@ window.addEventListener('load', () => {
         }
       }
     }
-    for (const c of colliders) {
+    const near = queryNearbyColliders(x, z, 0.25, _gridSurfaceCols);
+    for (let ci = 0; ci < near.length; ci++) {
+      const c = near[ci];
       if (c.disabled || c.topY > maxY) continue;
       if (c.obb) {
         const dx = x - c.cx, dz = z - c.cz;
@@ -3372,18 +3494,20 @@ window.addEventListener('load', () => {
       // Outer Ocean Surrounding Pier + Distant Arctic Iceberg/Port Silhouettes
       const seaTex = cloneTexRepeat(harborWaterTex, 18, 24, true);
       animatedTexList.push({ tex: seaTex, speedX: 0.06, speedY: 0.08 });
-      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 210), new THREE.MeshStandardMaterial({ map: seaTex, roughness: 0.22, metalness: 0.42 }));
+      const ocean = new THREE.Mesh(new THREE.PlaneGeometry(180, 210), new THREE.MeshLambertMaterial({ map: seaTex }));
       ocean.rotation.x = -Math.PI / 2; ocean.position.y = -0.35;
       ocean.matrixAutoUpdate = false; ocean.updateMatrix();
       ocean.userData.ownedGeo = true; ocean.userData.ownedMat = true;
       arenaGroup.add(ocean);
-      [[-46, -24, 14, 7, 10], [-52, 20, 12, 9, 14], [48, -18, 16, 8, 12], [44, 28, 14, 6, 10]].forEach(([ix, iz, iw, ih, id]) => {
-        const floe = new THREE.Mesh(new THREE.BoxGeometry(iw, ih, id), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }));
+      const floeRockMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const floeIceMat = new THREE.MeshLambertMaterial({ color: 0xeef6ff });
+      [[-46, -24, 14, 7, 10], [-52, 20, 12, 9, 14], [48, -18, 16, 8, 12], [44, 28, 14, 6, 10]].forEach(([ix, iz, iw, ih, id], fIdx) => {
+        const floe = new THREE.Mesh(new THREE.BoxGeometry(iw, ih, id), floeRockMat);
         floe.position.set(ix, ih * 0.35 - 0.5, iz);
-        floe.userData.ownedGeo = true; floe.userData.ownedMat = true; floe.userData.staticMergeable = true;
-        const topIce = new THREE.Mesh(new THREE.BoxGeometry(iw * 1.03, 0.45, id * 1.03), snowCapMat);
+        floe.userData.ownedGeo = true; if (fIdx === 0) floe.userData.ownedMat = true; floe.userData.staticMergeable = true;
+        const topIce = new THREE.Mesh(new THREE.BoxGeometry(iw * 1.03, 0.45, id * 1.03), floeIceMat);
         topIce.position.set(ix, ih * 0.85 - 0.4, iz);
-        topIce.userData.ownedGeo = true; topIce.userData.staticMergeable = true;
+        topIce.userData.ownedGeo = true; if (fIdx === 0) topIce.userData.ownedMat = true; topIce.userData.staticMergeable = true;
         arenaGroup.add(floe, topIce);
       });
 
@@ -3540,14 +3664,16 @@ window.addEventListener('load', () => {
       addBox(1, 13.0, L + 2, spec.halfW + 0.5, 6.5, 0, 0xffffff, true, false, true, { map: cloneTexRepeat(wallCanyon, 24, 3) }, 'none');
 
       // Outer Desert Sand Horizon & Distant Canyon Mesa Silhouettes + 3D Displaced Sand Dunes
-      const outerSand = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), sandTopMat);
+      const outerSand = new THREE.Mesh(new THREE.PlaneGeometry(240, 260), new THREE.MeshLambertMaterial({ map: cloneTexRepeat(floorSand.map, 14, 16) }));
       outerSand.rotation.x = -Math.PI / 2; outerSand.position.y = -0.3;
-      outerSand.userData.ownedGeo = true; outerSand.userData.staticMergeable = true;
+      outerSand.matrixAutoUpdate = false; outerSand.updateMatrix();
+      outerSand.userData.ownedGeo = true; outerSand.userData.ownedMat = true;
       arenaGroup.add(outerSand);
-      [[-52, -30, 18, 22, 32], [-54, 26, 20, 18, 36], [52, -24, 18, 24, 34], [54, 30, 22, 19, 30], [0, -76, 44, 22, 16], [0, 76, 44, 22, 16]].forEach(([mx, mz, mw, mh, md]) => {
-        const mesa = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, md), sandSideMat);
+      const mesaMat = new THREE.MeshLambertMaterial({ map: cloneTexRepeat(sandstoneTex, 3, 1) });
+      [[-52, -30, 18, 22, 32], [-54, 26, 20, 18, 36], [52, -24, 18, 24, 34], [54, 30, 22, 19, 30], [0, -76, 44, 22, 16], [0, 76, 44, 22, 16]].forEach(([mx, mz, mw, mh, md], mIdx) => {
+        const mesa = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, md), mesaMat);
         mesa.position.set(mx, mh * 0.45, mz);
-        mesa.userData.ownedGeo = true; mesa.userData.staticMergeable = true;
+        mesa.userData.ownedGeo = true; if (mIdx === 0) mesa.userData.ownedMat = true; mesa.userData.staticMergeable = true;
         arenaGroup.add(mesa);
       });
       // Sculpted Undulating 3D Sand Dunes along Rim Edges & Inner Oasis Banks (never blocking paths)
@@ -3687,6 +3813,8 @@ window.addEventListener('load', () => {
     landmarkAccentLight.intensity = settings.quality !== 'balanced' ? landmarkAccentLight.userData.baseIntensity : 0;
     spawnMapGltfProps(mapId);
     mergeStaticMeshesInGroup(arenaGroup);
+    instanceRepeatedGlbPropsInGroup(arenaGroup);
+    buildStaticColliderGrid();
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -3910,6 +4038,12 @@ window.addEventListener('load', () => {
     return true;
   }
 
+  const _shieldAuraGeo = new THREE.CylinderGeometry(0.62, 0.62, 1.85, 14, 1, true);
+  const _shieldAuraMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.17, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const _hpBgGeo = new THREE.PlaneGeometry(1.0, 0.14);
+  const _hpBgMat = new THREE.MeshBasicMaterial({ color: 0x090e17, side: THREE.DoubleSide });
+  const _hpFillGeo = new THREE.PlaneGeometry(0.94, 0.09);
+
   function createCharacterMesh(teamColor, visorGlowColor, withHpBar = false, avatarId = 'cyborg', team = 'BLUE') {
     const group = new THREE.Group();
     const uniformMat = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.54, metalness: 0.16 }), skinMat = new THREE.MeshStandardMaterial({ color: 0xefc08b, roughness: 0.62 });
@@ -3947,15 +4081,15 @@ window.addEventListener('load', () => {
     }
     const leftLeg = createLeg(-0.20), rightLeg = createLeg(0.20); group.add(leftLeg, rightLeg); fallbackParts.push(leftLeg, rightLeg);
 
-    const shieldAura = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    shieldAura.position.y = 1.1; shieldAura.visible = false; group.add(shieldAura);
+    const shieldAura = new THREE.Mesh(_shieldAuraGeo, _shieldAuraMat);
+    shieldAura.position.y = 0.96; shieldAura.visible = false; group.add(shieldAura);
 
     const gunHolder = new THREE.Group(); gunHolder.position.set(0.36, 1.32, -0.26); upperBody.add(gunHolder);
     let hpBarGroup = null, hpFillMesh = null;
     if (withHpBar) {
       hpBarGroup = new THREE.Group(); hpBarGroup.position.set(0, 2.44, 0);
-      hpBarGroup.add(new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.14), new THREE.MeshBasicMaterial({ color: 0x090e17, side: THREE.DoubleSide })));
-      hpFillMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.09), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, depthTest: false }));
+      hpBarGroup.add(new THREE.Mesh(_hpBgGeo, _hpBgMat));
+      hpFillMesh = new THREE.Mesh(_hpFillGeo, new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, depthTest: false }));
       hpFillMesh.position.z = 0.02; hpFillMesh.renderOrder = 20; hpBarGroup.add(hpFillMesh); group.add(hpBarGroup);
     }
     group.userData = { upperBody, fallbackParts, torso, head, leftLeg, rightLeg, leftArmPivot, rightArmPivot, gunHolder, shieldAura, weaponType: null, scopeKey: null, hitFlashTimer: 0, gunKickZ: 0, gunKickPitch: 0, swapDip: 0, muzzleFlashTimer: 0, hpBarGroup, hpFillMesh, stridePhase: Math.random() * 6.28, strideBlend: 0, crouchSmooth: 0, animTime: 0, avatarId, team };
@@ -4156,7 +4290,7 @@ window.addEventListener('load', () => {
         setCharacterWeaponVisual(p.mesh, p.gun, true);
       });
       if (!matchActive) buildArenaMap(selectedMapId);
-      else spawnMapGltfProps(selectedMapId);
+      else { spawnMapGltfProps(selectedMapId); instanceRepeatedGlbPropsInGroup(arenaGroup); buildStaticColliderGrid(); }
       warmupCoreAudio();
     }).catch(() => {});
   }
@@ -4182,7 +4316,18 @@ window.addEventListener('load', () => {
 
   function sendHotspotMsg(payload) {
     if (playMode !== 'hotspot' || !wsSocket || wsSocket.readyState !== WebSocket.OPEN) return;
-    wsSocket.send(JSON.stringify({ ...payload, senderId: playerId, team: localTeam }));
+    payload.senderId = playerId; payload.team = localTeam;
+    wsSocket.send(JSON.stringify(payload));
+  }
+  function broadcastMatchEnd(reason = 'score') {
+    if (!isHosting) return;
+    sendHotspotMsg({
+      type: 'MATCH_END',
+      blueKills, redKills,
+      matchTimeRemaining: +matchTimeRemaining.toFixed(1),
+      suddenDeathActive,
+      reason
+    });
   }
 
   function getOrCreateRemotePeer(peerId, team, peerName, peerAvatar) {
@@ -4221,7 +4366,7 @@ window.addEventListener('load', () => {
       yaw: iy, targetYaw: iy,
       hp: MAX_HP, gun: 'M416',
       isCrouching: false, peekDir: 0, peekSmooth: 0, shieldActive: false,
-      lastSeen: performance.now(), lastStateAt: 0,
+      lastSeen: performance.now(), lastStateAt: 0, snaps: [],
       kills: 0, deaths: 0, assists: 0, damage: 0
     };
     remotePeers.set(peerId, entry);
@@ -4467,16 +4612,77 @@ window.addEventListener('load', () => {
     }
   }
 
-  function syncNetBotsFromHost(list) {
+  const WEAPON_KEYS_ARR = Object.keys(WEAPONS);
+  const WEAPON_INDEX_MAP = new Map(WEAPON_KEYS_ARR.map((k, idx) => [k, idx]));
+  const _netVecA = new THREE.Vector3(), _netVecB = new THREE.Vector3();
+  const _interpOut = { x: 0, y: 0, z: 0, yaw: 0 };
+
+  function pushSnapshot(ent, t, x, y, z, yaw, vx = 0, vz = 0) {
+    if (!ent.snaps) ent.snaps = [];
+    const s = ent.snaps;
+    if (s.length > 0 && t <= s[s.length - 1].t) {
+      const last = s[s.length - 1];
+      last.x = x; last.y = y; last.z = z; last.yaw = yaw; last.vx = vx; last.vz = vz;
+      return;
+    }
+    s.push({ t, x, y, z, yaw, vx, vz });
+    if (s.length > 4) s.shift();
+  }
+
+  function sampleSnapshotBuffer(ent, now, interpDelayMs, out) {
+    const s = ent.snaps;
+    if (!s || s.length === 0) {
+      out.x = ent.targetPos.x; out.y = ent.targetPos.y; out.z = ent.targetPos.z; out.yaw = ent.targetYaw;
+      return;
+    }
+    if (s.length === 1) {
+      out.x = s[0].x; out.y = s[0].y; out.z = s[0].z; out.yaw = s[0].yaw;
+      return;
+    }
+    const renderT = now - interpDelayMs;
+    if (renderT <= s[0].t) {
+      out.x = s[0].x; out.y = s[0].y; out.z = s[0].z; out.yaw = s[0].yaw;
+      return;
+    }
+    for (let i = 0; i < s.length - 1; i++) {
+      const a = s[i], b = s[i + 1];
+      if (renderT >= a.t && renderT <= b.t) {
+        const frac = (renderT - a.t) / Math.max(1, b.t - a.t);
+        out.x = a.x + (b.x - a.x) * frac;
+        out.y = a.y + (b.y - a.y) * frac;
+        out.z = a.z + (b.z - a.z) * frac;
+        const dy = ((b.yaw - a.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+        out.yaw = a.yaw + dy * frac;
+        return;
+      }
+    }
+    const last = s[s.length - 1];
+    const extrap = Math.min(0.085, Math.max(0, (renderT - last.t) / 1000));
+    out.x = last.x + (last.vx || 0) * extrap;
+    out.y = last.y;
+    out.z = last.z + (last.vz || 0) * extrap;
+    out.yaw = last.yaw;
+  }
+
+  function syncNetBotsFromHost(list, isDelta = false, quantized = false) {
     if (!Array.isArray(list)) return;
     const now = performance.now();
-    const seen = new Set();
+    const seen = isDelta ? null : new Set();
     const byId = new Map();
     bots.forEach(b => byId.set(b.id, b));
 
     list.forEach(item => {
-      const [id, tCode, x, y, z, yaw, hp, gun, deadFlag, crouchFlag] = item;
-      seen.add(id);
+      const id = item[0], tCode = item[1];
+      let x, y, z, yaw, hp, gun, deadFlag, crouchFlag;
+      if (quantized) {
+        x = item[2] / 50; y = item[3] / 50; z = item[4] / 50;
+        yaw = item[5] / 100; hp = item[6];
+        gun = typeof item[7] === 'number' ? (WEAPON_KEYS_ARR[item[7]] || 'M416') : item[7];
+        deadFlag = item[8] & 1; crouchFlag = (item[8] >> 1) & 1;
+      } else {
+        [, , x, y, z, yaw, hp, gun, deadFlag, crouchFlag] = item;
+      }
+      if (seen) seen.add(id);
       const team = tCode === 0 ? 'BLUE' : 'RED';
       let bot = byId.get(id);
       if (!bot) {
@@ -4494,13 +4700,15 @@ window.addEventListener('load', () => {
           vel: new THREE.Vector3(),
           yaw, targetYaw: yaw,
           hp, isDead: Boolean(deadFlag), isCrouching: Boolean(crouchFlag),
-          deathTimer: 0, lastSeen: now, lastSyncAt: now,
+          deathTimer: 0, lastSeen: now, lastSyncAt: now, snaps: [],
           kills: 0, deaths: 0, assists: 0, damage: 0
         };
+        pushSnapshot(bot, now, x, y, z, yaw, 0, 0);
         bots.push(bot);
       } else {
         const dtNet = Math.max(0.02, Math.min(0.25, (now - (bot.lastSyncAt || now)) / 1000));
-        bot.vel.set((x - bot.targetPos.x) / dtNet, 0, (z - bot.targetPos.z) / dtNet);
+        const vx = (x - bot.targetPos.x) / dtNet, vz = (z - bot.targetPos.z) / dtNet;
+        bot.vel.set(vx, 0, vz);
         bot.targetPos.set(x, y, z);
         bot.targetYaw = yaw;
         const wasDead = bot.isDead;
@@ -4509,10 +4717,12 @@ window.addEventListener('load', () => {
         bot.hp = hp;
         bot.gun = gun || bot.gun;
         setCharacterWeaponVisual(bot.mesh, bot.gun);
+        pushSnapshot(bot, now, x, y, z, yaw, vx, vz);
         if (wasDead && !bot.isDead) {
           bot.pos.set(x, y, z);
           bot.mesh.visible = true;
           bot.mesh.rotation.z = 0;
+          bot.snaps.length = 1;
           clearCharacterHitFlash(bot.mesh);
         }
         bot.lastSeen = now;
@@ -4521,10 +4731,12 @@ window.addEventListener('load', () => {
       updateBotHpBarVisual(bot);
     });
 
-    for (let i = bots.length - 1; i >= 0; i--) {
-      if (bots[i].isNetProxy && !seen.has(bots[i].id)) {
-        scene.remove(bots[i].mesh);
-        bots.splice(i, 1);
+    if (seen) {
+      for (let i = bots.length - 1; i >= 0; i--) {
+        if (bots[i].isNetProxy && !seen.has(bots[i].id)) {
+          scene.remove(bots[i].mesh);
+          bots.splice(i, 1);
+        }
       }
     }
   }
@@ -4806,7 +5018,13 @@ window.addEventListener('load', () => {
           } else if (msg.type === 'CLOCK_SYNC') {
             if (isHosting) return;
             if (typeof msg.matchTimeRemaining === 'number') matchTimeRemaining = msg.matchTimeRemaining;
-            if (typeof msg.suddenDeathActive === 'boolean') suddenDeathActive = msg.suddenDeathActive;
+            if (typeof msg.suddenDeathActive === 'boolean') {
+              if (msg.suddenDeathActive && !suddenDeathActive) {
+                playVoiceOver('sudden_death.ogg', true);
+                showMechBanner('⚡ SUDDEN DEATH — NEXT KILL WINS!', '#ef4444');
+              }
+              suddenDeathActive = msg.suddenDeathActive;
+            }
           } else if (msg.type === 'HARDPOINT_SYNC') {
             if (isHosting) return;
             if (typeof applyHardpointIndex === 'function') applyHardpointIndex(msg.idx || 0, msg.rotateTimer ?? 35);
@@ -4819,7 +5037,8 @@ window.addEventListener('load', () => {
             matchActive = true;
             setupEntities();
           } else if (msg.type === 'THROW') {
-            spawnNetworkProjectile(msg.kind, new THREE.Vector3(msg.sx, msg.sy, msg.sz), new THREE.Vector3(msg.vx, msg.vy, msg.vz), false);
+            _netVecA.set(msg.sx, msg.sy, msg.sz); _netVecB.set(msg.vx, msg.vy, msg.vz);
+            spawnNetworkProjectile(msg.kind, _netVecA, _netVecB, false);
           } else if (msg.type === 'SMOKE') {
             playTone(320, 90, 0.35, 'sine', 0.16);
             spawnSmokeScreen(msg.x, msg.z);
@@ -4827,8 +5046,9 @@ window.addEventListener('load', () => {
             const peer = getOrCreateRemotePeer(msg.senderId, msg.team, msg.name, msg.avatar);
             if (peer) {
               const nowT = performance.now();
-              if (peer.lastStateAt > 0) {
-                const dts = Math.max(0.015, Math.min(0.25, (nowT - peer.lastStateAt) / 1000));
+              const prevStateAt = peer.lastStateAt;
+              if (prevStateAt > 0) {
+                const dts = Math.max(0.015, Math.min(0.25, (nowT - prevStateAt) / 1000));
                 if (typeof msg.vx === 'number' && typeof msg.vz === 'number') {
                   peer.vel.set(msg.vx, 0, msg.vz);
                 } else {
@@ -4842,12 +5062,14 @@ window.addEventListener('load', () => {
               peer.peekDir = msg.peek || 0;
               peer.shieldActive = Boolean(msg.shield);
               peer.lastSeen = nowT;
-              peer.lastStateAt = nowT;
-              if (peer.lastStateAt === 0 || peer.pos.distanceToSquared(peer.targetPos) > 100) {
+              pushSnapshot(peer, nowT, msg.x, msg.y, msg.z, msg.yaw, peer.vel.x, peer.vel.z);
+              if (prevStateAt === 0 || peer.pos.distanceToSquared(peer.targetPos) > 100) {
                 peer.pos.copy(peer.targetPos);
                 peer.yaw = peer.targetYaw;
                 peer.mesh.position.copy(peer.pos);
+                peer.snaps.length = 1;
               }
+              peer.lastStateAt = nowT;
               if (msg.gun) setCharacterWeaponVisual(peer.mesh, msg.gun);
               if (peer.mesh.userData.shieldAura) peer.mesh.userData.shieldAura.visible = peer.shieldActive;
               if (peer.mesh.userData.hpFillMesh) {
@@ -4858,13 +5080,13 @@ window.addEventListener('load', () => {
               }
             }
           } else if (msg.type === 'BOT_SYNC') {
-            if (!isHosting) syncNetBotsFromHost(msg.list);
+            if (!isHosting) syncNetBotsFromHost(msg.list, Boolean(msg.delta), msg.q === 1);
           } else if (msg.type === 'BOT_SHOT') {
             if (!isHosting) {
-              const s = new THREE.Vector3(msg.sx, msg.sy, msg.sz), e = new THREE.Vector3(msg.ex, msg.ey, msg.ez);
-              spawnTracer(s, e, msg.team === 'RED' ? 0xf87171 : 0x38bdf8);
+              _netVecA.set(msg.sx, msg.sy, msg.sz); _netVecB.set(msg.ex, msg.ey, msg.ez);
+              spawnTracer(_netVecA, _netVecB, msg.team === 'RED' ? 0xf87171 : 0x38bdf8);
               const b = bots.find(x => x.id === msg.botId);
-              if (b) triggerMuzzleFlash(b.mesh, s);
+              if (b) triggerMuzzleFlash(b.mesh, _netVecA);
             }
           } else if (msg.type === 'HIT_BOT') {
             if (isHosting) {
@@ -4887,23 +5109,33 @@ window.addEventListener('load', () => {
           } else if (msg.type === 'KILL_FEED') {
             if (msg.text) addKillFeed(msg.text);
           } else if (msg.type === 'SHOT') {
-            const s = new THREE.Vector3(msg.sx, msg.sy, msg.sz), e = new THREE.Vector3(msg.ex, msg.ey, msg.ez);
-            spawnTracer(s, e, msg.team === 'RED' ? 0xf87171 : 0x38bdf8);
+            _netVecA.set(msg.sx, msg.sy, msg.sz); _netVecB.set(msg.ex, msg.ey, msg.ez);
+            spawnTracer(_netVecA, _netVecB, msg.team === 'RED' ? 0xf87171 : 0x38bdf8);
             const peer = remotePeers.get(msg.senderId);
             if (peer) {
-              triggerMuzzleFlash(peer.mesh, s);
+              triggerMuzzleFlash(peer.mesh, _netVecA);
               peer.mesh.userData.gunKickZ = 0.13;
               peer.mesh.userData.gunKickPitch = 0.08;
             }
           } else if (msg.type === 'HIT_PLAYER' && msg.targetId === playerId) {
             const attackerPeer = remotePeers.get(msg.senderId);
-            applyDamageToPlayer(msg.dmg, new THREE.Vector3(msg.ax, msg.ay, msg.az), msg.gun || 'Enemy', attackerPeer?.name || 'ENEMY', Boolean(msg.isHead));
+            _netVecA.set(msg.ax, msg.ay, msg.az);
+            applyDamageToPlayer(msg.dmg, _netVecA, msg.gun || 'Enemy', attackerPeer?.name || 'ENEMY', Boolean(msg.isHead));
           } else if (msg.type === 'SCORE_SYNC') {
             blueKills = msg.blueKills; redKills = msg.redKills;
             document.getElementById('blueScore').textContent = blueKills;
             document.getElementById('redScore').textContent = redKills;
             const targetPts = matchRule === 'hardpoint' ? 120 : TARGET_KILLS;
-            if (blueKills >= targetPts || redKills >= targetPts || (suddenDeathActive && blueKills !== redKills)) showMatchResults();
+            if (matchActive && (blueKills >= targetPts || redKills >= targetPts || (suddenDeathActive && blueKills !== redKills))) showMatchResults();
+          } else if (msg.type === 'MATCH_END') {
+            if (isHosting) return;
+            if (typeof msg.blueKills === 'number') blueKills = msg.blueKills;
+            if (typeof msg.redKills === 'number') redKills = msg.redKills;
+            if (typeof msg.matchTimeRemaining === 'number') matchTimeRemaining = msg.matchTimeRemaining;
+            if (typeof msg.suddenDeathActive === 'boolean') suddenDeathActive = msg.suddenDeathActive;
+            document.getElementById('blueScore').textContent = blueKills;
+            document.getElementById('redScore').textContent = redKills;
+            showMatchResults();
           } else if (msg.type === 'MAP_EVENT') {
             if (msg.ev === 'SWITCH_TOGGLE') {
               const sw = bridgeSwitches.find(s => s.id === msg.switchId);
@@ -5247,11 +5479,17 @@ window.addEventListener('load', () => {
     const d = new THREE.Mesh(decalGeo, decalMat); d.position.copy(pt).addScaledVector(n, 0.025); d.lookAt(pt.clone().add(n)); scene.add(d); bulletDecals.push(d);
   }
   const smokeClouds = [];
+  const _smokePuffGeo = new THREE.DodecahedronGeometry(2.45, 0);
+  const _smokePuffMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.72, depthWrite: false });
   function spawnSmokeScreen(x, z, explicitY = null) {
     const sy = explicitY !== null ? explicitY : getSurfaceHeightAt(x, z);
     const g = new THREE.Group(); g.position.set(x, sy + 1.4, z);
-    const m = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.95, transparent: true, opacity: 0.76 });
-    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, d = i === 0 ? 0 : 2.2 + (i % 2) * 1.4; const b = new THREE.Mesh(new THREE.DodecahedronGeometry(2.1, 1), m); b.position.set(Math.cos(a) * d, (i % 3) * 0.55, Math.sin(a) * d); g.add(b); }
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 4) * Math.PI * 2, d = i === 0 ? 0 : 2.9;
+      const b = new THREE.Mesh(_smokePuffGeo, _smokePuffMat);
+      b.position.set(Math.cos(a) * d, (i % 2) * 0.45, Math.sin(a) * d);
+      g.add(b);
+    }
     scene.add(g); smokeClouds.push({ x, y: sy, z, mesh: g, radius: 6.2, remaining: 10.0 });
   }
   function isLineBlockedBySmoke(p1, p2) {
@@ -5264,6 +5502,7 @@ window.addEventListener('load', () => {
   }
 
   let bots = [], botIdSeq = 0;
+  let lastSentStateSig = '', lastStateKeepaliveAt = 0, lastStateMetaAt = 0, lastBotFullSyncAt = 0;
   function resetVfxPools() {
     tracers.forEach(t => { t.life = 0; t.line.visible = false; });
     sparkParticles.forEach(s => { s.life = 0; s.mesh.visible = false; });
@@ -5271,6 +5510,7 @@ window.addEventListener('load', () => {
     blastBursts.forEach(b => { b.active = false; b.mesh.visible = false; });
   }
   function setupEntities() {
+    lastSentStateSig = ''; lastStateKeepaliveAt = 0; lastStateMetaAt = 0; lastBotFullSyncAt = 0;
     bots.forEach(b => scene.remove(b.mesh)); bots = []; botIdSeq = 0;
     remotePeers.forEach(p => scene.remove(p.mesh)); remotePeers.clear();
     [activeProjectiles, fireZones, smokeClouds, droppedMags].forEach(arr => {
@@ -5376,12 +5616,16 @@ window.addEventListener('load', () => {
   }
 
   function showMatchResults() {
+    const resOv = document.getElementById('resultsOverlay');
+    if (!matchActive && resOv && !resOv.classList.contains('hidden')) return;
     matchActive = false;
     const isTie = blueKills === redKills;
     const won = isTie || (localTeam === 'BLUE' ? blueKills > redKills : redKills > blueKills);
     career.matches++; career.kills += matchStats.kills; if (won && !isTie) career.wins++; career.bestStreak = Math.max(career.bestStreak, matchStats.bestStreak); saveCareer();
     document.getElementById('hud').classList.add('hidden');
     document.getElementById('touchLayer').classList.add('hidden');
+    document.getElementById('inGameLoadoutModal').classList.add('hidden');
+    if (typeof setScoped === 'function') setScoped(false);
     document.getElementById('settingsOverlay').classList.add('hidden');
     document.getElementById('endShowcaseView').classList.remove('hidden');
     document.getElementById('scoreboardView').classList.add('hidden');
@@ -6028,7 +6272,9 @@ window.addEventListener('load', () => {
   function selectThrowable(t) { player.throwable = t; ['FRAG', 'MOLOTOV', 'SMOKE', 'FLASH'].forEach(k => { const btn = document.getElementById(`pick${k[0] + k.slice(1).toLowerCase()}Btn`); if (btn) btn.classList.toggle('selected', k === t); }); updateHUD(); }
 
   function hasLowCeilingAbove(entity) {
-    for (const c of colliders) {
+    const near = queryNearbyColliders(entity.pos.x, entity.pos.z, 0.9, _gridTmpCols);
+    for (let ci = 0; ci < near.length; ci++) {
+      const c = near[ci];
       if (c.disabled) continue;
       const minY = c.minY ?? 0;
       if (minY > entity.pos.y + 0.85 && minY < entity.pos.y + 1.72) {
@@ -6039,6 +6285,20 @@ window.addEventListener('load', () => {
         } else {
           if (entity.pos.x >= c.minX - 0.45 && entity.pos.x <= c.maxX + 0.45 && entity.pos.z >= c.minZ - 0.45 && entity.pos.z <= c.maxZ + 0.45) return true;
         }
+      }
+    }
+    for (let ri = 0; ri < rampZones.length; ri++) {
+      const r = rampZones[ri];
+      const rxMin = r.axis === 'x' ? Math.min(r.xStart, r.xEnd) : r.minX;
+      const rxMax = r.axis === 'x' ? Math.max(r.xStart, r.xEnd) : r.maxX;
+      const rzMin = r.axis === 'x' ? r.minZ : Math.min(r.zStart, r.zEnd);
+      const rzMax = r.axis === 'x' ? r.maxZ : Math.max(r.zStart, r.zEnd);
+      if (entity.pos.x >= rxMin - 0.35 && entity.pos.x <= rxMax + 0.35 && entity.pos.z >= rzMin - 0.35 && entity.pos.z <= rzMax + 0.35) {
+        const t = r.axis === 'x'
+          ? Math.max(0, Math.min(1, (entity.pos.x - r.xStart) / (r.xEnd - r.xStart)))
+          : Math.max(0, Math.min(1, (entity.pos.z - r.zStart) / (r.zEnd - r.zStart)));
+        const rBottom = r.yStart + t * (r.yEnd - r.yStart) - 0.26;
+        if (rBottom > entity.pos.y + 0.85 && rBottom < entity.pos.y + 1.72) return true;
       }
     }
     return false;
@@ -6057,23 +6317,68 @@ window.addEventListener('load', () => {
 
     const entityHeight = entity.isCrouching ? 1.05 : 1.68;
     let gh = 0;
-    for (const r of rampZones) {
-      if (r.axis === 'x') {
-        if (entity.pos.z >= r.minZ - 0.25 && entity.pos.z <= r.maxZ + 0.25 && entity.pos.x >= Math.min(r.xStart, r.xEnd) - 0.2 && entity.pos.x <= Math.max(r.xStart, r.xEnd) + 0.2) {
-          const t = Math.max(0, Math.min(1, (entity.pos.x - r.xStart) / (r.xEnd - r.xStart)));
-          const ry = r.yStart + t * (r.yEnd - r.yStart);
-          if (entity.pos.y <= ry + 0.72 && entity.pos.y >= Math.min(r.yStart, r.yEnd) - 0.5) gh = Math.max(gh, ry);
-        }
-      } else {
-        if (entity.pos.x >= r.minX - 0.25 && entity.pos.x <= r.maxX + 0.25 && entity.pos.z >= Math.min(r.zStart, r.zEnd) - 0.2 && entity.pos.z <= Math.max(r.zStart, r.zEnd) + 0.2) {
-          const t = Math.max(0, Math.min(1, (entity.pos.z - r.zStart) / (r.zEnd - r.zStart)));
-          const ry = r.yStart + t * (r.yEnd - r.yStart);
-          if (entity.pos.y <= ry + 0.72 && entity.pos.y >= Math.min(r.yStart, r.yEnd) - 0.5) gh = Math.max(gh, ry);
+    for (let ri = 0; ri < rampZones.length; ri++) {
+      const r = rampZones[ri];
+      const rxMin = r.axis === 'x' ? Math.min(r.xStart, r.xEnd) : r.minX;
+      const rxMax = r.axis === 'x' ? Math.max(r.xStart, r.xEnd) : r.maxX;
+      const rzMin = r.axis === 'x' ? r.minZ : Math.min(r.zStart, r.zEnd);
+      const rzMax = r.axis === 'x' ? r.maxZ : Math.max(r.zStart, r.zEnd);
+      if (entity.pos.x >= rxMin - radius && entity.pos.x <= rxMax + radius && entity.pos.z >= rzMin - radius && entity.pos.z <= rzMax + radius) {
+        const t = r.axis === 'x'
+          ? Math.max(0, Math.min(1, (entity.pos.x - r.xStart) / (r.xEnd - r.xStart)))
+          : Math.max(0, Math.min(1, (entity.pos.z - r.zStart) / (r.zEnd - r.zStart)));
+        const ry = r.yStart + t * (r.yEnd - r.yStart);
+        const rBottom = ry - 0.26;
+        const onTopPad = 0.22;
+        const inFootprint = entity.pos.x >= rxMin - onTopPad && entity.pos.x <= rxMax + onTopPad && entity.pos.z >= rzMin - onTopPad && entity.pos.z <= rzMax + onTopPad;
+        if (inFootprint && entity.pos.y >= ry - 0.45 && entity.pos.y <= ry + 0.65) {
+          gh = Math.max(gh, ry);
+        } else if (entity.pos.y < ry - 0.45 && entity.pos.y + entityHeight > rBottom) {
+          const cxR = (rxMin + rxMax) * 0.5, czR = (rzMin + rzMax) * 0.5;
+          const hwR = (rxMax - rxMin) * 0.5, hdR = (rzMax - rzMin) * 0.5;
+          const lxR = entity.pos.x - cxR, lzR = entity.pos.z - czR;
+          const clxR = Math.max(-hwR, Math.min(lxR, hwR)), clzR = Math.max(-hdR, Math.min(lzR, hdR));
+          const dlxR = lxR - clxR, dlzR = lzR - clzR, dSqR = dlxR * dlxR + dlzR * dlzR;
+          if (dSqR > 1e-6) {
+            if (dSqR < radius * radius) {
+              const dR = Math.sqrt(dSqR);
+              entity.pos.x += (dlxR / dR) * (radius - dR);
+              entity.pos.z += (dlzR / dR) * (radius - dR);
+            }
+          } else {
+            const dySpan = r.yEnd - r.yStart;
+            let pushedSlope = false;
+            if (Math.abs(dySpan) > 0.05) {
+              const tSafe = Math.max(0, Math.min(1, (entity.pos.y + entityHeight + 0.28 - r.yStart) / dySpan));
+              if (r.axis === 'x') {
+                const xSafe = r.xStart + tSafe * (r.xEnd - r.xStart);
+                if (Math.abs(xSafe - entity.pos.x) <= 0.8) {
+                  const highPos = (dySpan > 0 && r.xEnd > r.xStart) || (dySpan < 0 && r.xEnd < r.xStart);
+                  entity.pos.x = highPos ? Math.max(entity.pos.x, xSafe) : Math.min(entity.pos.x, xSafe);
+                  pushedSlope = true;
+                }
+              } else {
+                const zSafe = r.zStart + tSafe * (r.zEnd - r.zStart);
+                if (Math.abs(zSafe - entity.pos.z) <= 0.8) {
+                  const highPos = (dySpan > 0 && r.zEnd > r.zStart) || (dySpan < 0 && r.zEnd < r.zStart);
+                  entity.pos.z = highPos ? Math.max(entity.pos.z, zSafe) : Math.min(entity.pos.z, zSafe);
+                  pushedSlope = true;
+                }
+              }
+            }
+            if (!pushedSlope) {
+              const oxR = hwR - Math.abs(lxR), ozR = hdR - Math.abs(lzR);
+              if (oxR < ozR) entity.pos.x += (lxR >= 0 ? 1 : -1) * (oxR + radius);
+              else entity.pos.z += (lzR >= 0 ? 1 : -1) * (ozR + radius);
+            }
+          }
         }
       }
     }
 
-    for (const c of colliders) {
+    const nearCols = queryNearbyColliders(entity.pos.x, entity.pos.z, radius + 1.0, _gridTmpCols);
+    for (let ci = 0; ci < nearCols.length; ci++) {
+      const c = nearCols[ci];
       if (c.disabled) continue;
       let lx, lz, hw, hd;
       if (c.obb) {
@@ -6255,7 +6560,10 @@ window.addEventListener('load', () => {
     const kdEl = document.getElementById('personalKdTag');
     if (kdEl) kdEl.textContent = `K ${matchStats.kills} / D ${matchStats.deaths}${matchStats.assists ? ` / A ${matchStats.assists}` : ''}`;
     const targetPts = matchRule === 'hardpoint' ? 120 : TARGET_KILLS;
-    if (blueKills >= targetPts || redKills >= targetPts || (suddenDeathActive && blueKills !== redKills)) showMatchResults();
+    if (matchActive && (blueKills >= targetPts || redKills >= targetPts || (suddenDeathActive && blueKills !== redKills))) {
+      if (isHosting) broadcastMatchEnd('score');
+      showMatchResults();
+    }
   }
 
   const radarCanvas = document.getElementById('radarCanvas'), radarCtx = radarCanvas.getContext('2d');
@@ -6538,6 +6846,11 @@ window.addEventListener('load', () => {
   }
   applyLoadoutPreset(activeLoadoutIdx, false);
 
+  function toggleInGameLoadoutModal() {
+    if (!matchActive || editingLayout) return;
+    renderInGameLoadoutGrid();
+    document.getElementById('inGameLoadoutModal').classList.toggle('hidden');
+  }
   function renderInGameLoadoutGrid() {
     const grid = document.getElementById('inGameLoadoutGrid');
     if (!grid) return;
@@ -6548,25 +6861,27 @@ window.addEventListener('load', () => {
       const act = idx === activeLoadoutIdx;
       btn.style.cssText = `text-align:left; padding:8px 10px; border-radius:10px; border:1.5px solid ${act ? '#f59e0b' : '#334155'}; background:${act ? 'rgba(245,158,11,0.2)' : '#1e293b'}; color:#fff; cursor:pointer;`;
       btn.innerHTML = `<div style="font-size:10px; font-weight:900; color:${act ? '#facc15' : '#38bdf8'};">${lp.name}${act ? ' ✓' : ''}</div><div style="font-size:12px; font-weight:800; margin-top:2px;">${WEAPONS[lp.gun0]?.name || lp.gun0} + ${WEAPONS[lp.gun1]?.name || lp.gun1}</div>`;
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
+      const pickPreset = e => {
+        if (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }
         applyLoadoutPreset(idx, true);
         document.getElementById('inGameLoadoutModal').classList.add('hidden');
-      });
+      };
+      btn.addEventListener('touchstart', pickPreset, { passive: false });
+      btn.addEventListener('click', pickPreset);
       grid.appendChild(btn);
     });
   }
-  const btnInGameLoadout = document.getElementById('btnInGameLoadout');
-  if (btnInGameLoadout) btnInGameLoadout.addEventListener('click', e => {
-    e.stopPropagation();
-    renderInGameLoadoutGrid();
-    document.getElementById('inGameLoadoutModal').classList.toggle('hidden');
-  });
+  const inGameLoadoutModalEl = document.getElementById('inGameLoadoutModal');
+  if (inGameLoadoutModalEl) inGameLoadoutModalEl.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
   const closeInGameLoadoutBtn = document.getElementById('closeInGameLoadoutBtn');
-  if (closeInGameLoadoutBtn) closeInGameLoadoutBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    document.getElementById('inGameLoadoutModal').classList.add('hidden');
-  });
+  if (closeInGameLoadoutBtn) {
+    const closeLoadout = e => {
+      if (e) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); }
+      document.getElementById('inGameLoadoutModal').classList.add('hidden');
+    };
+    closeInGameLoadoutBtn.addEventListener('touchstart', closeLoadout, { passive: false });
+    closeInGameLoadoutBtn.addEventListener('click', closeLoadout);
+  }
 
   const lobbyRightPanel = document.getElementById('lobbyRightPanel');
   const armoryDrawer = document.getElementById('armoryDrawer');
@@ -6722,10 +7037,10 @@ window.addEventListener('load', () => {
   canvas.addEventListener('touchend', () => lDrag = false); canvas.addEventListener('mousedown', e => { if (!matchActive) { lDrag = true; lLastX = e.clientX; } });
   window.addEventListener('mousemove', e => { if (!matchActive && lDrag) { player.lobbyRotY += (e.clientX - lLastX) * 0.01; lLastX = e.clientX; } }); window.addEventListener('mouseup', () => lDrag = false);
 
-  function openSettingsModal(e) { if (editingLayout) return; if (e) { e.preventDefault(); e.stopPropagation(); } document.getElementById('endMatchEarlyBtn').classList.toggle('hidden', !(matchActive && !isJoinedClient())); document.getElementById('settingsOverlay').classList.remove('hidden'); }
+  function openSettingsModal(e) { if (editingLayout) return; if (e) { e.preventDefault(); e.stopPropagation(); } document.getElementById('inGameLoadoutModal').classList.add('hidden'); document.getElementById('endMatchEarlyBtn').classList.toggle('hidden', !(matchActive && !isJoinedClient())); document.getElementById('settingsOverlay').classList.remove('hidden'); }
   ['settingsBtn', 'lobbySettingsBtn'].forEach(id => { const el = document.getElementById(id); el.addEventListener('touchstart', openSettingsModal, { passive: false }); el.addEventListener('click', openSettingsModal); });
   document.getElementById('closeSettingsBtn').addEventListener('click', () => { saveSettings(); document.getElementById('settingsOverlay').classList.add('hidden'); });
-  document.getElementById('endMatchEarlyBtn').addEventListener('click', () => { if (!isJoinedClient()) showMatchResults(); });
+  document.getElementById('endMatchEarlyBtn').addEventListener('click', () => { if (!isJoinedClient()) { if (isHosting) broadcastMatchEnd('host_end'); showMatchResults(); } });
   const exitToLobbyFromResults = () => {
     document.getElementById('inGameLoadoutModal').classList.add('hidden');
     if (typeof setScoped === 'function') setScoped(false);
@@ -7190,6 +7505,7 @@ window.addEventListener('load', () => {
   bindTap('btnGun1', () => switchGunSlot(0)); bindTap('btnGun2', () => switchGunSlot(1)); bindTap('btnGun3', () => switchGunSlot(2)); bindTap('btnFireMode', toggleFireMode);
   bindTap('btnHealMain', useSelectedHeal); bindTap('btnHealSwap', swapHealType); bindTap('btnPickupGun', pickupGunDrop); bindTap('btnPickupAmmo', pickupAmmoDrop); bindTap('btnPickupThrow', pickupThrowableDrop);
   bindTap('btnPing', triggerEnemyPing);
+  bindTap('btnInGameLoadout', () => { if (typeof toggleInGameLoadoutModal === 'function') toggleInGameLoadoutModal(); });
 
   // PUBG-style Free-Look Eye Button (independent camera look without turning character body)
   const btnEye = document.getElementById('btnEye');
@@ -7616,7 +7932,9 @@ window.addEventListener('load', () => {
       p.mesh.rotation.x += dt * 7; p.mesh.rotation.z += dt * 5;
       _projNext.copy(p.pos).addScaledVector(p.vel, dt);
       let bouncedWall = false;
-      for (const c of colliders) {
+      const nearCols = queryNearbyColliders(_projNext.x, _projNext.z, 1.2, _gridTmpCols);
+      for (let ci = 0; ci < nearCols.length; ci++) {
+        const c = nearCols[ci];
         if (c.disabled) continue;
         let lx, lz, px, pz, hw, hd;
         if (c.obb) {
@@ -7695,7 +8013,9 @@ window.addEventListener('load', () => {
             suddenDeathActive = true;
             playVoiceOver('sudden_death.ogg', true);
             showMechBanner('⚡ SUDDEN DEATH — NEXT KILL WINS!', '#ef4444');
+            if (isHosting) sendHotspotMsg({ type: 'CLOCK_SYNC', matchTimeRemaining: 0, suddenDeathActive: true });
           } else {
+            if (isHosting) broadcastMatchEnd('time');
             showMatchResults();
           }
         }
@@ -7747,20 +8067,22 @@ window.addEventListener('load', () => {
       }
     }
 
-    // Smooth 60fps Remote Peer Dead-Reckoning, Locomotion & Spatial Footsteps
-    const peerLerpK = 1 - Math.exp(-16 * dt);
+    // Smooth 60fps Remote Peer Jitter-Buffered Interpolation, Locomotion & Spatial Footsteps
+    const peerLerpK = 1 - Math.exp(-22 * dt);
     remotePeers.forEach((p, id) => {
       if (now - p.lastSeen > 6000) { scene.remove(p.mesh); remotePeers.delete(id); return; }
+      const pDistSq = p.pos.distanceToSquared(camera.position);
+      const isFarPeer = pDistSq > 484;
+      const runPeerAnim = !isFarPeer || (animFrameIdx & 1) === 0;
+      const pAnimDt = isFarPeer ? dt * 2 : dt;
       updateCharacterHitFlash(p.mesh, dt);
       updateMuzzleFlash(p.mesh, dt);
-      animateWeaponPose(p.mesh, false, dt);
-      const extrap = Math.min(0.085, Math.max(0, (now - (p.lastStateAt || now)) / 1000));
-      const tx = p.targetPos.x + p.vel.x * extrap;
-      const tz = p.targetPos.z + p.vel.z * extrap;
-      p.pos.x += (tx - p.pos.x) * peerLerpK;
-      p.pos.z += (tz - p.pos.z) * peerLerpK;
-      p.pos.y += (p.targetPos.y - p.pos.y) * Math.min(1, peerLerpK * 1.15);
-      const yDiff = ((p.targetYaw - p.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+      if (runPeerAnim) animateWeaponPose(p.mesh, false, pAnimDt);
+      sampleSnapshotBuffer(p, now, 55, _interpOut);
+      p.pos.x += (_interpOut.x - p.pos.x) * peerLerpK;
+      p.pos.z += (_interpOut.z - p.pos.z) * peerLerpK;
+      p.pos.y += (_interpOut.y - p.pos.y) * Math.min(1, peerLerpK * 1.15);
+      const yDiff = ((_interpOut.yaw - p.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
       p.yaw += yDiff * peerLerpK;
       p.mesh.position.copy(p.pos);
       p.mesh.rotation.y = p.yaw;
@@ -7771,12 +8093,16 @@ window.addEventListener('load', () => {
       }
       const pSpd = Math.hypot(p.vel.x, p.vel.z);
       const pSpdRatio = Math.min(1, pSpd / 8.5);
-      animateCharacterLegs(p.mesh, pSpdRatio, now / 1000, dt, p.isCrouching);
+      if (runPeerAnim) animateCharacterLegs(p.mesh, pSpdRatio, now / 1000, pAnimDt, p.isCrouching);
       if (p.hp > 0 && pSpd > 1.4 && now - (p._lastStepAt || 0) > (p.isCrouching ? 490 : 350)) {
         p._lastStepAt = now;
         playSpatialFootstep(p.pos, p.team !== localTeam, p.pos.y > 1.5, p.isCrouching);
       }
-      if (p.mesh.userData.hpBarGroup) p.mesh.userData.hpBarGroup.lookAt(camera.position);
+      if (p.mesh.userData.hpBarGroup) {
+        const showHp = p.hp > 0 && pDistSq <= 1444;
+        p.mesh.userData.hpBarGroup.visible = showHp;
+        if (showHp && runPeerAnim) p.mesh.userData.hpBarGroup.lookAt(camera.position);
+      }
     });
 
     if (!editingLayout) {
@@ -7840,8 +8166,11 @@ window.addEventListener('load', () => {
       const SCOPES_FOV = { IRON: 52, RED_DOT: 44, X2: 34, X4: 22, X6: 16 };
       const targetScopeFov = player.isScoped ? (SCOPES_FOV[getActiveGunState().scope] || getCurrentWeaponSpec().fov) : 65;
       const adsRate = 16 * (getActivePerk().swapSpeed || 1.0);
-      camera.fov += (targetScopeFov - camera.fov) * (1 - Math.exp(-adsRate * dt));
-      camera.updateProjectionMatrix();
+      if (Math.abs(targetScopeFov - camera.fov) > 0.02) {
+        camera.fov += (targetScopeFov - camera.fov) * (1 - Math.exp(-adsRate * dt));
+        if (Math.abs(targetScopeFov - camera.fov) <= 0.02) camera.fov = targetScopeFov;
+        camera.updateProjectionMatrix();
+      }
 
       const tgtSide = (player.isScoped ? 0.12 : 0.65) + player.peekSmooth * 0.68;
       const tgtDist = player.isScoped ? 0.18 : 3.2;
@@ -7859,14 +8188,24 @@ window.addEventListener('load', () => {
 
       if (now - lastNetSend >= 33) {
         lastNetSend = now;
-        sendHotspotMsg({
-          type: 'STATE',
-          x: +player.pos.x.toFixed(3), y: +player.pos.y.toFixed(3), z: +player.pos.z.toFixed(3),
-          vx: +vxReal.toFixed(2), vz: +vzReal.toFixed(2),
-          yaw: +player.yaw.toFixed(4), hp: Math.round(player.hp), gun: getActiveGunState().gun,
-          crouch: player.isCrouching ? 1 : 0, peek: player.peekDir, shield: player.spawnShieldTimer > 0 ? 1 : 0,
-          name: profile.name, avatar: profile.avatar
-        });
+        const sx = Math.round(player.pos.x * 100) / 100, sy = Math.round(player.pos.y * 100) / 100, sz = Math.round(player.pos.z * 100) / 100;
+        const syaw = Math.round(player.yaw * 1000) / 1000, shp = Math.round(player.hp), sgun = getActiveGunState().gun;
+        const scrouch = player.isCrouching ? 1 : 0, speek = player.peekDir, sshield = player.spawnShieldTimer > 0 ? 1 : 0;
+        const stSig = `${sx}|${sy}|${sz}|${syaw}|${shp}|${sgun}|${scrouch}|${speek}|${sshield}`;
+        if (stSig !== lastSentStateSig || (now - lastStateKeepaliveAt) >= 250) {
+          lastSentStateSig = stSig;
+          lastStateKeepaliveAt = now;
+          const pkt = {
+            type: 'STATE', x: sx, y: sy, z: sz,
+            vx: Math.round(vxReal * 10) / 10, vz: Math.round(vzReal * 10) / 10,
+            yaw: syaw, hp: shp, gun: sgun, crouch: scrouch, peek: speek, shield: sshield
+          };
+          if (lastStateMetaAt === 0 || (now - lastStateMetaAt) >= 1500) {
+            lastStateMetaAt = now;
+            pkt.name = profile.name; pkt.avatar = profile.avatar;
+          }
+          sendHotspotMsg(pkt);
+        }
       }
       if (!isHosting && wsSocket && wsSocket.readyState === WebSocket.OPEN && now - lastPingSend >= 1600) {
         lastPingSend = now;
@@ -7901,7 +8240,10 @@ window.addEventListener('load', () => {
 
       const maxR = MAP_SPECS[selectedMapId].maxRange;
       bots.forEach((bot, bIdx) => {
-        const isFarBot = bot.pos.distanceToSquared(camera.position) > 484;
+        const distSqToCam = bot.pos.distanceToSquared(camera.position);
+        const isFarBot = distSqToCam > 484;
+        const showHpBar = !bot.isDead && distSqToCam <= 1444;
+        if (bot.mesh.userData.hpBarGroup) bot.mesh.userData.hpBarGroup.visible = showHpBar;
         const runRigAnim = !isFarBot || (((animFrameIdx + bIdx) & 1) === 0);
         const animDt = isFarBot ? dt * 2 : dt;
         if (bot.isNetProxy) {
@@ -7915,12 +8257,12 @@ window.addEventListener('load', () => {
           if (runRigAnim) animateWeaponPose(bot.mesh, false, animDt);
           bot.mesh.visible = true;
           bot.mesh.rotation.z = 0;
-          const bK = 1 - Math.exp(-16 * dt);
-          const extrap = Math.min(0.08, Math.max(0, (now - (bot.lastSyncAt || now)) / 1000));
-          bot.pos.x += (bot.targetPos.x + bot.vel.x * extrap - bot.pos.x) * bK;
-          bot.pos.z += (bot.targetPos.z + bot.vel.z * extrap - bot.pos.z) * bK;
-          bot.pos.y += (bot.targetPos.y - bot.pos.y) * bK;
-          const dy = ((bot.targetYaw - bot.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+          sampleSnapshotBuffer(bot, now, 55, _interpOut);
+          const bK = 1 - Math.exp(-22 * dt);
+          bot.pos.x += (_interpOut.x - bot.pos.x) * bK;
+          bot.pos.z += (_interpOut.z - bot.pos.z) * bK;
+          bot.pos.y += (_interpOut.y - bot.pos.y) * Math.min(1, bK * 1.15);
+          const dy = ((_interpOut.yaw - bot.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
           bot.yaw += dy * bK;
           bot.mesh.position.copy(bot.pos);
           bot.mesh.rotation.y = bot.yaw;
@@ -7930,13 +8272,13 @@ window.addEventListener('load', () => {
             bot._lastStepAt = now;
             playSpatialFootstep(bot.pos, bot.team !== localTeam, bot.pos.y > 1.5, bot.isCrouching);
           }
-          if (runRigAnim) updateBotHpBarVisual(bot);
+          if (runRigAnim && showHpBar) updateBotHpBarVisual(bot);
           return;
         }
 
         if (bot.isDead) { bot.mesh.rotation.z = Math.min(Math.PI / 2, bot.mesh.rotation.z + dt * 7.5); bot.mesh.position.y -= dt * 0.55; bot.deathTimer -= dt; if (bot.deathTimer <= 1.65) bot.mesh.visible = false; if (bot.deathTimer <= 0) respawnBot(bot); return; }
         updateCharacterHitFlash(bot.mesh, dt); updateMuzzleFlash(bot.mesh, dt);
-        if (runRigAnim) { animateWeaponPose(bot.mesh, false, animDt); updateBotHpBarVisual(bot); }
+        if (runRigAnim) { animateWeaponPose(bot.mesh, false, animDt); if (showHpBar) updateBotHpBarVisual(bot); }
         if (bot.blindTimer > 0) {
           bot.blindTimer = Math.max(0, bot.blindTimer - dt);
           resolveEntityPhysics(bot, dt); bot.mesh.position.copy(bot.pos);
@@ -7998,15 +8340,60 @@ window.addEventListener('load', () => {
 
       if (isHosting && botsEnabled && now - lastBotSyncSend >= 50) {
         lastBotSyncSend = now;
-        sendHotspotMsg({
-          type: 'BOT_SYNC',
-          list: bots.map(b => [b.id, b.team === 'BLUE' ? 0 : 1, +b.pos.x.toFixed(2), +b.pos.y.toFixed(2), +b.pos.z.toFixed(2), +b.yaw.toFixed(3), Math.round(b.hp), b.gun, b.isDead ? 1 : 0, b.isCrouching ? 1 : 0])
-        });
+        const forceFull = (now - lastBotFullSyncAt) >= 1200 || lastBotFullSyncAt === 0;
+        if (forceFull) lastBotFullSyncAt = now;
+        const peerArr = [];
+        remotePeers.forEach(rp => peerArr.push(rp));
+        const outList = [];
+        for (let bi = 0; bi < bots.length; bi++) {
+          const b = bots[bi];
+          const qx = Math.round(b.pos.x * 50);
+          const qy = Math.round(b.pos.y * 50);
+          const qz = Math.round(b.pos.z * 50);
+          const qyaw = Math.round(b.yaw * 100);
+          const qhp = Math.round(b.hp);
+          const flags = (b.isDead ? 1 : 0) | (b.isCrouching ? 2 : 0);
+          const gIdx = WEAPON_INDEX_MAP.has(b.gun) ? WEAPON_INDEX_MAP.get(b.gun) : b.gun;
+          if (!forceFull && b._lastNet) {
+            const ln = b._lastNet;
+            const changed = ln.qx !== qx || ln.qy !== qy || ln.qz !== qz || ln.qyaw !== qyaw || ln.hp !== qhp || ln.flags !== flags || ln.gIdx !== gIdx;
+            if (!changed) {
+              if (now - ln.at < (b.isDead ? 900 : 350)) continue;
+            } else if (peerArr.length > 0 && ln.flags === flags && ln.hp === qhp) {
+              let nearPeer = false;
+              for (let pi = 0; pi < peerArr.length; pi++) {
+                if (b.pos.distanceToSquared(peerArr[pi].pos) <= 1156) { nearPeer = true; break; }
+              }
+              if (!nearPeer && (now - ln.at) < 130) continue;
+            }
+          }
+          b._lastNet = { qx, qy, qz, qyaw, hp: qhp, flags, gIdx, at: now };
+          outList.push([b.id, b.team === 'BLUE' ? 0 : 1, qx, qy, qz, qyaw, qhp, gIdx, flags]);
+        }
+        if (outList.length > 0 || forceFull) {
+          sendHotspotMsg({ type: 'BOT_SYNC', q: 1, delta: !forceFull, list: outList });
+        }
       }
 
       if (input.firing) fireWeapon();
     }
     if (typeof updatePingMarkers === 'function') updatePingMarkers(dt, now);
+    if ((animFrameIdx % 6) === 0 && matchActive) {
+      if (ultraOnlyGroup.visible) {
+        const uKids = ultraOnlyGroup.children;
+        for (let ui = 0; ui < uKids.length; ui++) {
+          const ch = uKids[ui];
+          ch.visible = camera.position.distanceToSquared(ch.position) <= 2116; // 46m additive overdraw LOD cull
+        }
+      }
+      for (let pi = 0; pi < groundPickups.length; pi++) {
+        const gp = groundPickups[pi];
+        if (gp.ttl !== null && gp.ttl >= 4 && gp.mesh) {
+          const dxP = gp.x - camera.position.x, dzP = gp.z - camera.position.z;
+          gp.mesh.visible = (dxP * dxP + dzP * dzP) <= 2304; // 48m pickup mesh LOD cull
+        }
+      }
+    }
     if (typeof fpsFrames !== 'undefined') {
       fpsFrames++; fpsAccDt += dt;
       if (fpsAccDt >= 1.5) {
