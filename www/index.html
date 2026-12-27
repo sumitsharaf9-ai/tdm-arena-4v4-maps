@@ -6807,6 +6807,11 @@ window.addEventListener('load', () => {
           rc.col.minX = rc.x - rc.w / 2; rc.col.maxX = rc.x + rc.w / 2;
           if (rc.hitMesh) rc.hitMesh.position.x = rc.x;
         }
+        [player, ...bots.filter(b => !b.isDead)].forEach(ent => {
+          if (Math.abs(ent.pos.y - rc.col.topY) < 0.35 && ent.pos.x >= rc.col.minX - 0.3 && ent.pos.x <= rc.col.maxX + 0.3 && ent.pos.z >= rc.col.minZ - 0.3 && ent.pos.z <= rc.col.maxZ + 0.3) {
+            if (isZ) ent.pos.z += step; else ent.pos.x += step;
+          }
+        });
       }
     });
 
