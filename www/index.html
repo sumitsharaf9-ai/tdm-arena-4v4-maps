@@ -543,8 +543,9 @@
       <div class="pill-dropdown">
         <button id="pillQualBtn" class="pill-trigger">GFX <span class="val" id="pillQualVal">ULTRA</span> ▾</button>
         <div id="pillQualMenu" class="pill-menu closed">
-          <div class="pill-opt active" data-qual="ultra">ULTRA (Max PBR)</div>
-          <div class="pill-opt" data-qual="balanced">BALANCED (Fast)</div>
+          <div class="pill-opt active" data-qual="ultra">ULTRA (Shadows + Bloom)</div>
+          <div class="pill-opt" data-qual="high">HIGH (Shadows + Bloom)</div>
+          <div class="pill-opt" data-qual="balanced">BALANCED (Fast FPS)</div>
         </div>
       </div>
 
@@ -795,7 +796,8 @@
     <div class="row"><label>Touch Swipe (Scope): <span id="valSwipeAds">0.6</span></label><input type="range" id="sensSwipeAds" min="0.1" max="2.5" step="0.1" value="0.6" /></div>
 
     <div class="sec-head">Graphics & HUD</div>
-    <div class="row"><label>Graphics Quality</label><select id="settingsQualitySelect"><option value="ultra">Ultra (Max PBR, Shaders & Sky)</option><option value="balanced">Balanced (Higher FPS)</option></select></div>
+    <div class="row"><label>Graphics Quality</label><select id="settingsQualitySelect"><option value="ultra">Ultra (Shadows, Bloom &amp; Max FX)</option><option value="high">High (Shadows &amp; Bloom)</option><option value="balanced">Balanced (Fast FPS)</option></select></div>
+    <div class="row"><label>Bloom Glow (Neon &amp; Flashes)</label><input type="checkbox" id="bloomToggleChk" checked /></div>
 
     <div class="row" style="margin-top:14px; flex-wrap:wrap;">
       <button id="openLayoutEditorBtn" class="btn-sec" style="border-color:#f59e0b; color:#facc15;">🎛️ Customize All HUD & Map</button>
@@ -1076,12 +1078,18 @@ window.addEventListener('load', () => {
   };
 
   const MAX_HP = 150, DROP_DESPAWN_SEC = 22.0;
-  const settings = { quality: 'ultra', scopeMode: 'tap', peekMode: 'tap', gyroMode: 'scope', swipeHip: 1.0, swipeAds: 0.6, gyroHip: 1.2, gyroAds: 1.5, gyroScope: 1.0, gyroInvertY: false, gyroInvertX: false };
+  const settings = { quality: 'ultra', bloom: true, scopeMode: 'tap', peekMode: 'tap', gyroMode: 'scope', swipeHip: 1.0, swipeAds: 0.6, gyroHip: 1.2, gyroAds: 1.5, gyroScope: 1.0, gyroInvertY: false, gyroInvertX: false };
   function loadSavedSettings() {
     try { const raw = localStorage.getItem('tdm_settings_v2'); if (raw) Object.assign(settings, JSON.parse(raw)); } catch (e) {}
+    if (!['ultra', 'high', 'balanced'].includes(settings.quality)) settings.quality = 'ultra';
+    if (typeof settings.bloom !== 'boolean') settings.bloom = true;
     document.getElementById('scopeModeSelect').value = settings.scopeMode;
     document.getElementById('peekModeSelect').value = settings.peekMode;
     document.getElementById('gyroModeSelect').value = settings.gyroMode;
+    document.getElementById('settingsQualitySelect').value = settings.quality;
+    document.getElementById('pillQualVal').textContent = settings.quality.toUpperCase();
+    document.querySelectorAll('#pillQualMenu .pill-opt').forEach(el => el.classList.toggle('active', el.dataset.qual === settings.quality));
+    const bChk = document.getElementById('bloomToggleChk'); if (bChk) bChk.checked = settings.bloom !== false;
     document.getElementById('sensGyroHip').value = settings.gyroHip; document.getElementById('valGyroHip').textContent = settings.gyroHip.toFixed(1);
     document.getElementById('sensGyroAds').value = settings.gyroAds; document.getElementById('valGyroAds').textContent = settings.gyroAds.toFixed(1);
     const gSc = document.getElementById('sensGyroScope'); if (gSc) { gSc.value = settings.gyroScope ?? 1.0; document.getElementById('valGyroScope').textContent = Number(settings.gyroScope ?? 1.0).toFixed(1); }
@@ -1294,38 +1302,149 @@ window.addEventListener('load', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(PIXEL_RATIO);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.22; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18; renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 220);
 
   function createWarehouseEnvMap() {
     const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x1e2f4d);
+    envScene.background = new THREE.Color(0x0a1324);
     [-9, 0, 9].forEach(z => {
-      const s = new THREE.Mesh(new THREE.BoxGeometry(14, 0.5, 1.8), new THREE.MeshBasicMaterial({ color: 0xfff8e6 }));
+      const s = new THREE.Mesh(new THREE.BoxGeometry(15, 0.55, 2.0), new THREE.MeshBasicMaterial({ color: 0xffffff }));
       s.position.set(0, 10, z); envScene.add(s);
     });
-    const cyanBand = new THREE.Mesh(new THREE.BoxGeometry(22, 1.4, 0.6), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    cyanBand.position.set(0, 2.5, -14); envScene.add(cyanBand);
-    const warmBand = new THREE.Mesh(new THREE.BoxGeometry(22, 1.4, 0.6), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
-    warmBand.position.set(0, 2.5, 14); envScene.add(warmBand);
-    const floorBounce = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), new THREE.MeshBasicMaterial({ color: 0x334155 }));
+    const cyanBand = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 0.7), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    cyanBand.position.set(0, 2.6, -14); envScene.add(cyanBand);
+    const warmBand = new THREE.Mesh(new THREE.BoxGeometry(24, 1.6, 0.7), new THREE.MeshBasicMaterial({ color: 0xfb923c }));
+    warmBand.position.set(0, 2.6, 14); envScene.add(warmBand);
+    const floorBounce = new THREE.Mesh(new THREE.PlaneGeometry(38, 38), new THREE.MeshBasicMaterial({ color: 0x09111f }));
     floorBounce.rotation.x = -Math.PI / 2; floorBounce.position.y = -4; envScene.add(floorBounce);
     const rt = pmrem.fromScene(envScene, 0.04); pmrem.dispose(); return rt.texture;
   }
   scene.environment = createWarehouseEnvMap();
-  const hemiLight = new THREE.HemisphereLight(0xbfdfff, 0x1e293b, 1.05);
+  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0b1220, 0.46);
   scene.add(hemiLight);
-  const floodLight = new THREE.DirectionalLight(0xfff3d6, 1.65);
-  floodLight.position.set(18, 36, 18); floodLight.castShadow = true;
+  const floodLight = new THREE.DirectionalLight(0xffe4b8, 2.15);
+  floodLight.position.set(16, 36, 14); floodLight.castShadow = true;
   floodLight.shadow.mapSize.set(1024, 1024);
-  floodLight.shadow.camera.near = 2; floodLight.shadow.camera.far = 130; floodLight.shadow.bias = -0.0005; floodLight.shadow.normalBias = 0.022;
-  const dCam = 48; floodLight.shadow.camera.left = -dCam; floodLight.shadow.camera.right = dCam; floodLight.shadow.camera.top = dCam; floodLight.shadow.camera.bottom = -dCam;
+  floodLight.shadow.camera.near = 2; floodLight.shadow.camera.far = 135; floodLight.shadow.bias = -0.0005; floodLight.shadow.normalBias = 0.022;
+  const dCam = 52; floodLight.shadow.camera.left = -dCam; floodLight.shadow.camera.right = dCam; floodLight.shadow.camera.top = dCam; floodLight.shadow.camera.bottom = -dCam;
   scene.add(floodLight);
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.72);
-  rimLight.position.set(-22, 16, -24);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.10);
+  rimLight.position.set(-24, 14, -22);
   scene.add(rimLight);
+
+  // Zero-Dependency Half-Resolution HDR Bloom Pipeline (Safe for Offline Android WebView)
+  const glCtx = renderer.getContext();
+  const hasHdrRT = Boolean(renderer.capabilities.isWebGL2 && (glCtx.getExtension('EXT_color_buffer_float') || glCtx.getExtension('EXT_color_buffer_half_float')));
+  const bloomRTType = hasHdrRT ? THREE.HalfFloatType : THREE.UnsignedByteType;
+  const sceneRT = new THREE.WebGLRenderTarget(1, 1, { type: bloomRTType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: true, stencilBuffer: false });
+  const bloomRT1 = new THREE.WebGLRenderTarget(1, 1, { type: bloomRTType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, depthBuffer: false, stencilBuffer: false });
+  const bloomRT2 = bloomRT1.clone();
+  const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const postScene = new THREE.Scene();
+  const postQuadGeo = new THREE.PlaneGeometry(2, 2);
+  const bloomExtractMat = new THREE.ShaderMaterial({
+    toneMapped: false, depthTest: false, depthWrite: false,
+    uniforms: { tDiffuse: { value: null }, uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) }, uThreshold: { value: hasHdrRT ? 1.06 : 0.84 }, uKnee: { value: 0.35 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uThreshold, uKnee; varying vec2 vUv;
+      vec3 sampleTap(vec2 u) { return min(texture2D(tDiffuse, u).rgb, vec3(4.5)); }
+      void main() {
+        vec2 d = uTexel * 0.75;
+        vec3 c = (sampleTap(vUv + vec2(-d.x, -d.y)) + sampleTap(vUv + vec2(d.x, -d.y)) + sampleTap(vUv + vec2(-d.x, d.y)) + sampleTap(vUv + vec2(d.x, d.y))) * 0.25;
+        float br = max(c.r, max(c.g, c.b));
+        float soft = clamp(br - uThreshold + uKnee, 0.0, 2.0 * uKnee);
+        soft = (soft * soft) / max(4.0 * uKnee, 1e-5);
+        float w = max(soft, br - uThreshold) / max(br, 1e-5);
+        gl_FragColor = vec4(c * clamp(w, 0.0, 1.5), 1.0);
+      }`
+  });
+  const bloomBlurMat = new THREE.ShaderMaterial({
+    toneMapped: false, depthTest: false, depthWrite: false,
+    uniforms: { tDiffuse: { value: null }, uInvSize: { value: new THREE.Vector2(1 / 448, 1 / 252) }, uDir: { value: new THREE.Vector2(1, 0) } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse; uniform vec2 uInvSize, uDir; varying vec2 vUv;
+      void main() {
+        vec2 stepUv = uDir * uInvSize * 1.65;
+        vec3 s = texture2D(tDiffuse, vUv).rgb * 0.227027;
+        s += (texture2D(tDiffuse, vUv + stepUv * 1.0).rgb + texture2D(tDiffuse, vUv - stepUv * 1.0).rgb) * 0.194595;
+        s += (texture2D(tDiffuse, vUv + stepUv * 2.0).rgb + texture2D(tDiffuse, vUv - stepUv * 2.0).rgb) * 0.121622;
+        s += (texture2D(tDiffuse, vUv + stepUv * 3.0).rgb + texture2D(tDiffuse, vUv - stepUv * 3.0).rgb) * 0.054054;
+        s += (texture2D(tDiffuse, vUv + stepUv * 4.0).rgb + texture2D(tDiffuse, vUv - stepUv * 4.0).rgb) * 0.016216;
+        gl_FragColor = vec4(s, 1.0);
+      }`
+  });
+  const bloomCompositeMat = new THREE.ShaderMaterial({
+    toneMapped: true, depthTest: false, depthWrite: false,
+    uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, uStrength: { value: 0.62 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D tDiffuse, tBloom; uniform float uStrength; varying vec2 vUv;
+      void main() {
+        vec3 hdr = texture2D(tDiffuse, vUv).rgb + texture2D(tBloom, vUv).rgb * uStrength;
+        vec2 dc = vUv - 0.5;
+        hdr *= 1.0 - dot(dc, dc) * 0.20;
+        gl_FragColor = vec4(hdr, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const postQuad = new THREE.Mesh(postQuadGeo, bloomCompositeMat);
+  postQuad.frustumCulled = false;
+  postScene.add(postQuad);
+  function resizePostTargets() {
+    const pr = renderer.getPixelRatio();
+    const rw = Math.max(2, Math.floor(window.innerWidth * pr)), rh = Math.max(2, Math.floor(window.innerHeight * pr));
+    const bw = Math.max(2, Math.floor(rw * 0.35)), bh = Math.max(2, Math.floor(rh * 0.35));
+    sceneRT.setSize(rw, rh); bloomRT1.setSize(bw, bh); bloomRT2.setSize(bw, bh);
+    bloomExtractMat.uniforms.uTexel.value.set(1 / rw, 1 / rh);
+    bloomBlurMat.uniforms.uInvSize.value.set(1 / bw, 1 / bh);
+  }
+  resizePostTargets();
+  let prevTime = performance.now(), fpsFrames = 0, fpsAccDt = 0, fpsLowStreak = 0, thermalGuardActive = false;
+  function isBloomActive() { return Boolean(settings.bloom !== false && settings.quality !== 'balanced' && !thermalGuardActive); }
+  let lastSceneRenderCalls = 0, lastSceneTriangles = 0;
+  function renderFrame() {
+    if (typeof arenaSkyDome !== 'undefined') arenaSkyDome.position.set(camera.position.x, 0, camera.position.z);
+    if (!isBloomActive()) {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      lastSceneRenderCalls = renderer.info.render.calls;
+      lastSceneTriangles = renderer.info.render.triangles;
+      return;
+    }
+    renderer.setRenderTarget(sceneRT);
+    renderer.clear();
+    renderer.render(scene, camera);
+    lastSceneRenderCalls = renderer.info.render.calls;
+    lastSceneTriangles = renderer.info.render.triangles;
+
+    postQuad.material = bloomExtractMat;
+    bloomExtractMat.uniforms.tDiffuse.value = sceneRT.texture;
+    renderer.setRenderTarget(bloomRT1);
+    renderer.render(postScene, postCam);
+
+    postQuad.material = bloomBlurMat;
+    bloomBlurMat.uniforms.uDir.value.set(1, 0);
+    bloomBlurMat.uniforms.tDiffuse.value = bloomRT1.texture;
+    renderer.setRenderTarget(bloomRT2);
+    renderer.render(postScene, postCam);
+
+    bloomBlurMat.uniforms.uDir.value.set(0, 1);
+    bloomBlurMat.uniforms.tDiffuse.value = bloomRT2.texture;
+    renderer.setRenderTarget(bloomRT1);
+    renderer.render(postScene, postCam);
+
+    postQuad.material = bloomCompositeMat;
+    bloomCompositeMat.uniforms.tDiffuse.value = sceneRT.texture;
+    bloomCompositeMat.uniforms.tBloom.value = bloomRT1.texture;
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  }
 
   // Sleek Lobby Showcase Podium (visible only on main menu)
   const lobbyPodium = new THREE.Group();
@@ -1416,16 +1535,18 @@ window.addEventListener('load', () => {
   }
   const shaderUniforms = { uTime: { value: 0 } };
 
-  const canyonSkyDome = new THREE.Mesh(
+  const arenaSkyDome = new THREE.Mesh(
     new THREE.SphereGeometry(145, 24, 16),
     new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false,
-      uniforms: { topColor: { value: new THREE.Color(0x1e3a5f) }, midColor: { value: new THREE.Color(0xc2410c) }, botColor: { value: new THREE.Color(0xfbbf24) } },
-      vertexShader: `varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`,
-      fragmentShader: `uniform vec3 topColor, midColor, botColor; varying vec3 vWorldPos; void main() { float h = normalize(vWorldPos).y; vec3 col = mix(botColor, midColor, smoothstep(-0.08, 0.25, h)); col = mix(col, topColor, smoothstep(0.25, 0.85, h)); gl_FragColor = vec4(col, 1.0); }`
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { topColor: { value: new THREE.Color(0x090f1c) }, midColor: { value: new THREE.Color(0x1a2842) }, botColor: { value: new THREE.Color(0x3d5270) } },
+      vertexShader: `varying vec3 vLocalPos; void main() { vLocalPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 topColor, midColor, botColor; varying vec3 vLocalPos; void main() { float h = normalize(vLocalPos).y; vec3 col = mix(botColor, midColor, smoothstep(-0.08, 0.22, h)); col = mix(col, topColor, smoothstep(0.22, 0.82, h)); gl_FragColor = vec4(col, 1.0); }`
     })
   );
-  canyonSkyDome.visible = false; scene.add(canyonSkyDome);
+  arenaSkyDome.frustumCulled = false;
+  arenaSkyDome.visible = true; scene.add(arenaSkyDome);
+  const canyonSkyDome = arenaSkyDome;
 
   // ==================== OFFLINE GLB ASSET MANAGER (WEAPONS, CHARACTERS, PROPS) ====================
   const gltfLoader = typeof THREE.GLTFLoader === 'function' ? new THREE.GLTFLoader() : null;
@@ -1558,7 +1679,7 @@ window.addEventListener('load', () => {
         const rawBox = new THREE.Box3();
         sc.traverse(o => {
           if (o.isMesh || o.isSkinnedMesh) {
-            o.castShadow = false;
+            o.castShadow = true;
             o.receiveShadow = true;
             if (o.material && o.material.map) {
               o.material.map.magFilter = THREE.NearestFilter;
@@ -2461,10 +2582,34 @@ window.addEventListener('load', () => {
   }
 
   const MAP_LIGHTING = {
-    warehouse: { hemiSky: 0xbfdfff, hemiGnd: 0x1e293b, hemiInt: 1.05, floodCol: 0xfff3d6, floodInt: 1.65, rimCol: 0x38bdf8, rimInt: 0.72 },
-    cyberlab:  { hemiSky: 0x7dd3fc, hemiGnd: 0x0f172a, hemiInt: 0.92, floodCol: 0xe0f2fe, floodInt: 1.45, rimCol: 0x22d3ee, rimInt: 0.95 },
-    dockyard:  { hemiSky: 0xbae6fd, hemiGnd: 0x1e3a5f, hemiInt: 1.08, floodCol: 0xffe9c2, floodInt: 1.72, rimCol: 0x38bdf8, rimInt: 0.75 },
-    canyon:    { hemiSky: 0xfde68a, hemiGnd: 0x7c2d12, hemiInt: 1.12, floodCol: 0xffdfa8, floodInt: 1.78, rimCol: 0xf97316, rimInt: 0.78 }
+    warehouse: {
+      hemiSky: 0x93c5fd, hemiGnd: 0x0b1220, hemiInt: 0.46,
+      floodCol: 0xffe4b8, floodInt: 2.15, floodPos: [16, 36, 14],
+      rimCol: 0x38bdf8, rimInt: 1.10, rimPos: [-24, 14, -22],
+      skyTop: 0x090f1c, skyMid: 0x1a2842, skyBot: 0x3d5270,
+      fogCol: 0x162236, fogDensity: 0.0085
+    },
+    cyberlab: {
+      hemiSky: 0x38bdf8, hemiGnd: 0x040814, hemiInt: 0.34,
+      floodCol: 0xcbe7ff, floodInt: 1.65, floodPos: [14, 32, 18],
+      rimCol: 0x06b6d4, rimInt: 1.55, rimPos: [-22, 15, -24],
+      skyTop: 0x020612, skyMid: 0x091a32, skyBot: 0x0e7490,
+      fogCol: 0x061326, fogDensity: 0.0092
+    },
+    dockyard: {
+      hemiSky: 0xbae6fd, hemiGnd: 0x0a192e, hemiInt: 0.48,
+      floodCol: 0xffe2ad, floodInt: 2.25, floodPos: [-22, 30, 16],
+      rimCol: 0x38bdf8, rimInt: 1.12, rimPos: [26, 14, -24],
+      skyTop: 0x0b1930, skyMid: 0x1c3d66, skyBot: 0x7dd3fc,
+      fogCol: 0x162f4a, fogDensity: 0.0080
+    },
+    canyon: {
+      hemiSky: 0xfdba74, hemiGnd: 0x3d1205, hemiInt: 0.52,
+      floodCol: 0xffcf82, floodInt: 2.45, floodPos: [28, 28, -14],
+      rimCol: 0xf97316, rimInt: 0.96, rimPos: [-28, 12, 24],
+      skyTop: 0x1a365d, skyMid: 0xc2410c, skyBot: 0xfbbf24,
+      fogCol: 0x5c3018, fogDensity: 0.0054
+    }
   };
   function applyMapAtmosphere(mapId) {
     const ml = MAP_LIGHTING[mapId] || MAP_LIGHTING.warehouse;
@@ -2473,26 +2618,39 @@ window.addEventListener('load', () => {
     hemiLight.intensity = ml.hemiInt;
     floodLight.color.setHex(ml.floodCol);
     floodLight.intensity = ml.floodInt;
+    if (ml.floodPos) floodLight.position.set(ml.floodPos[0], ml.floodPos[1], ml.floodPos[2]);
     rimLight.color.setHex(ml.rimCol);
     rimLight.intensity = ml.rimInt;
+    if (ml.rimPos) rimLight.position.set(ml.rimPos[0], ml.rimPos[1], ml.rimPos[2]);
+    if (typeof arenaSkyDome !== 'undefined' && arenaSkyDome.material?.uniforms) {
+      arenaSkyDome.material.uniforms.topColor.value.setHex(ml.skyTop);
+      arenaSkyDome.material.uniforms.midColor.value.setHex(ml.skyMid);
+      arenaSkyDome.material.uniforms.botColor.value.setHex(ml.skyBot);
+    }
   }
   function applyEmpBlackoutVisual(active) {
     empActive = active;
     document.getElementById('empBlackoutOverlay').classList.toggle('hidden', !active);
     if (active) {
-      hemiLight.intensity = 0.24;
+      hemiLight.intensity = 0.20;
       floodLight.intensity = 0.22;
       rimLight.color.setHex(0xef4444);
-      rimLight.intensity = 0.95;
+      rimLight.intensity = 1.25;
       scene.background = new THREE.Color(0x020611);
       scene.fog = new THREE.FogExp2(0x020611, 0.022);
+      if (typeof arenaSkyDome !== 'undefined' && arenaSkyDome.material?.uniforms) {
+        arenaSkyDome.material.uniforms.topColor.value.setHex(0x010308);
+        arenaSkyDome.material.uniforms.midColor.value.setHex(0x070d1a);
+        arenaSkyDome.material.uniforms.botColor.value.setHex(0x2b0912);
+      }
     } else {
       const sp = MAP_SPECS[selectedMapId];
+      const ml = MAP_LIGHTING[selectedMapId];
       applyMapAtmosphere(selectedMapId);
-      if (sp) {
-        scene.background = new THREE.Color(sp.bg);
-        scene.fog = new THREE.FogExp2(sp.bg, sp.fogDensity);
-      }
+      const fc = ml ? ml.fogCol : (sp ? sp.bg : 0x0f1623);
+      const fd = ml ? ml.fogDensity : (sp ? sp.fogDensity : 0.01);
+      scene.background = new THREE.Color(fc);
+      scene.fog = new THREE.FogExp2(fc, fd);
     }
   }
 
@@ -2668,8 +2826,11 @@ window.addEventListener('load', () => {
     applyMapAtmosphere(mapId);
     configureWeatherForMap(mapId);
 
-    const spec = MAP_SPECS[mapId]; canyonSkyDome.visible = mapId === 'canyon';
-    scene.background = new THREE.Color(spec.bg); scene.fog = new THREE.FogExp2(spec.bg, spec.fogDensity);
+    const spec = MAP_SPECS[mapId]; arenaSkyDome.visible = true;
+    const mlFog = MAP_LIGHTING[mapId];
+    const fogCol = mlFog ? mlFog.fogCol : spec.bg;
+    const fogDen = mlFog ? mlFog.fogDensity : spec.fogDensity;
+    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, fogDen);
     const W = spec.halfW * 2, L = spec.halfL * 2;
 
     if (mapId === 'warehouse') {
@@ -2768,8 +2929,8 @@ window.addEventListener('load', () => {
       [-20, -6, 6, 20].forEach(tz => {
         addBox(W + 1, 0.45, 0.55, 0, 9.6, tz, 0x1e293b, false, false, false, { metalness: 0.72, roughness: 0.36 });
         [-10, 10].forEach(lx => {
-          addBox(2.8, 0.16, 0.65, lx, 9.25, tz, 0xfffbeb, false, false, false, { emissive: 0xfef08a, emissiveIntensity: 1.4 });
-          const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          addBox(2.8, 0.16, 0.65, lx, 9.25, tz, 0xfffbeb, false, false, false, { emissive: 0xfef08a, emissiveIntensity: 2.35 });
+          const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 5.5), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
           halo.rotation.x = Math.PI / 2; halo.position.set(lx, 9.1, tz); ultraOnlyGroup.add(halo);
         });
       });
@@ -2815,9 +2976,9 @@ window.addEventListener('load', () => {
       // Coolant Ring + Server Trench Heat Strips & GLB Reactor Generator Cover (y=0.0)
       const cWater = cloneTexRepeat(cyberWaterTex, 4, 4);
       animatedTexList.push({ tex: cWater, speedX: 0.14, speedY: 0.10 });
-      addBox(22, 0.06, 22, 0, 0.03, 0, 0xffffff, false, false, false, { map: cWater, emissive: 0x0284c7, emissiveIntensity: 0.45 });
+      addBox(22, 0.06, 22, 0, 0.03, 0, 0xffffff, false, false, false, { map: cWater, emissive: 0x0ea5e9, emissiveIntensity: 0.92 });
       [-14.5, 14.5].forEach(tx => {
-        addBox(3.6, 0.08, 34, tx, 0.04, 0, 0xffffff, false, false, false, { map: cloneTexRepeat(heatTrenchTex, 1, 8), emissive: 0xea580c, emissiveIntensity: 0.35 });
+        addBox(3.6, 0.08, 34, tx, 0.04, 0, 0xffffff, false, false, false, { map: cloneTexRepeat(heatTrenchTex, 1, 8), emissive: 0xf97316, emissiveIntensity: 0.72 });
         addGlbCoverBox(1.8, 3.2, 3.2, tx, 1.6, -10.5, './models/props/machine_generatorLarge.glb', tx < 0 ? Math.PI / 2 : -Math.PI / 2, 'rgba(56,189,248,0.6)', 0xffffff, { map: serverRackTex });
         addGlbCoverBox(1.8, 3.2, 3.2, tx, 1.6, 10.5, './models/props/machine_generatorLarge.glb', tx < 0 ? Math.PI / 2 : -Math.PI / 2, 'rgba(56,189,248,0.6)', 0xffffff, { map: serverRackTex });
       });
@@ -2826,23 +2987,23 @@ window.addEventListener('load', () => {
       addBox(13, 2.2, 13, 0, 1.1, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 3, 3) }, 'rgba(14,165,233,0.75)');
       addWalkRamp(4.8, 5.2, 0, -11.5, 0.0, 0, -6.5, 2.2, 0xffffff, { map: cloneTexRepeat(cyberDeckTex, 2, 2) });
       addWalkRamp(4.8, 5.2, 0, 11.5, 0.0, 0, 6.5, 2.2, 0xffffff, { map: cloneTexRepeat(cyberDeckTex, 2, 2) });
-      cyberReactorRing = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.28, 12, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.88 }));
+      cyberReactorRing = new THREE.Mesh(new THREE.TorusGeometry(5.8, 0.28, 12, 32), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x22d3ee, emissiveIntensity: 2.0, transparent: true, opacity: 0.92 }));
       cyberReactorRing.rotation.x = Math.PI / 2; cyberReactorRing.position.set(0, 7.2, 0); arenaGroup.add(cyberReactorRing);
-      const empHalo = new THREE.Mesh(new THREE.RingGeometry(1.8, 4.6, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const empHalo = new THREE.Mesh(new THREE.RingGeometry(1.8, 4.6, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       empHalo.rotation.x = -Math.PI / 2; empHalo.position.set(0, 2.24, 0); arenaGroup.add(empHalo);
       [-18, 0, 18].forEach(gz => {
         addBox(W + 1, 0.45, 0.65, 0, 11.2, gz, 0x0f172a, false, false, false, { metalness: 0.78, roughness: 0.3 });
-        addBox(14, 0.14, 0.25, 0, 10.9, gz, 0x38bdf8, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.4 });
+        addBox(14, 0.14, 0.25, 0, 10.9, gz, 0x38bdf8, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 2.4 });
       });
       const ec = spec.mechanics?.empCore || MAP_SPECS.cyberlab.mechanics.empCore;
-      const coreMesh = addBox(2.4, 3.4, 2.4, ec.x, ec.y + 1.7, ec.z, 0xffffff, true, true, true, { map: empCoreTex, emissive: 0x0284c7, emissiveIntensity: 0.8 }, 'rgba(56,189,248,1.0)');
+      const coreMesh = addBox(2.4, 3.4, 2.4, ec.x, ec.y + 1.7, ec.z, 0xffffff, true, true, true, { map: empCoreTex, emissive: 0x0ea5e9, emissiveIntensity: 1.45 }, 'rgba(56,189,248,1.0)');
       empCore = { mesh: coreMesh, col: colliders[colliders.length - 1], hp: ec.hp, maxHp: ec.hp, blackoutSec: ec.blackoutSec || 14, repairCooldownSec: ec.repairCooldownSec || 24, broken: false, cooldown: 0 };
 
       // Upper Server Balconies (y=4.4) with GLB Computer Console Cover fed by Angled Pneumatic Jump Pads
       addBox(7.0, 0.4, 18.0, -22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
       addBox(7.0, 0.4, 18.0, 22.5, 4.2, 0, 0xffffff, true, true, true, { map: cloneTexRepeat(cyberDeckTex, 2, 5) }, 'rgba(168,85,247,0.65)');
-      addBox(0.18, 0.14, 18.0, -19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.2 });
-      addBox(0.18, 0.14, 18.0, 19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 1.2 });
+      addBox(0.18, 0.14, 18.0, -19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 2.1 });
+      addBox(0.18, 0.14, 18.0, 19.05, 4.46, 0, 0x22d3ee, false, false, false, { emissive: 0x22d3ee, emissiveIntensity: 2.1 });
       addGlbCoverBox(1.2, 1.1, 3.6, -19.6, 4.95, 0, './models/props/desk_computerScreen.glb', Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
       addGlbCoverBox(1.2, 1.1, 3.6, 19.6, 4.95, 0, './models/props/desk_computerScreen.glb', -Math.PI / 2, 'rgba(168,85,247,0.85)', 0xffffff, { map: serverRackTex });
 
@@ -2854,7 +3015,7 @@ window.addEventListener('load', () => {
       (spec.mechanics?.laserBridges || MAP_SPECS.cyberlab.mechanics.laserBridges).forEach(lb => {
         const lTex = cloneTexRepeat(laserBridgeTex, 4, 2);
         animatedTexList.push({ tex: lTex, speedX: lb.side === 'WEST' ? 0.9 : -0.9 });
-        const lbMesh = addBox(lb.w, lb.h, lb.d, lb.x, lb.y, lb.z, 0xffffff, true, false, false, { map: lTex, transparent: true, opacity: 0.84, emissive: 0x22d3ee, emissiveIntensity: 0.9 }, 'none', 0, { isBridge: true });
+        const lbMesh = addBox(lb.w, lb.h, lb.d, lb.x, lb.y, lb.z, 0xffffff, true, false, false, { map: lTex, transparent: true, opacity: 0.88, emissive: 0x22d3ee, emissiveIntensity: 1.55 }, 'none', 0, { isBridge: true });
         const col = colliders[colliders.length - 1];
         const bridgeObj = { id: lb.id, kind: 'laser', side: lb.side, mesh: lbMesh, col, hitMesh: col.hitMesh, active: lb.initialActive !== false };
         laserBridges.push(bridgeObj);
@@ -2940,6 +3101,7 @@ window.addEventListener('load', () => {
       [[-11.2, -10.0], [11.2, 10.0]].forEach(([gx, gz]) => {
         addBox(2.4, 9.5, 2.4, gx, 7.15, gz, 0xffffff, true, true, true, { map: cloneTexRepeat(craneYellowTex, 1, 3) }, 'rgba(234,179,8,0.95)');
         addBox(6.5, 1.1, 1.8, gx > 0 ? gx - 1.8 : gx + 1.8, 12.0, gz, 0xffffff, false, true, false, { map: craneYellowTex });
+        addBox(0.65, 0.35, 0.65, gx, 12.7, gz, 0xfbbf24, false, false, false, { emissive: 0xf59e0b, emissiveIntensity: 2.3 });
       });
       (spec.mechanics?.craneBridges || MAP_SPECS.dockyard.mechanics.craneBridges).forEach(cb => {
         const pivotGroup = new THREE.Group();
@@ -3021,7 +3183,7 @@ window.addEventListener('load', () => {
       const cliffMats = (topM, sideM) => [sideM, sideM, topM, sideM, sideM, sideM];
       const addTerrace = (w, h, d, x, y, z, topM, sideM, rFill) => {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cliffMats(topM, sideM));
-        mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.castShadow = false; arenaGroup.add(mesh);
+        mesh.position.set(x, y, z); mesh.receiveShadow = true; mesh.castShadow = true; arenaGroup.add(mesh);
         const hitMesh = addSolidHitBox(w, h, d, x, y, z);
         const col = makeObbCollider(x, z, w, d, y - h / 2, y + h / 2, 0, { hitMesh });
         colliders.push(col);
@@ -3134,7 +3296,7 @@ window.addEventListener('load', () => {
 
       // Geothermal Steam Vents in Lower Gorge Lanes (COOL -> WARN -> VENT)
       (spec.mechanics?.steamVents || MAP_SPECS.canyon.mechanics.steamVents).forEach(sv => {
-        const vMesh = addBox(3.4, 0.16, 3.4, sv.x, sv.y + 0.08, sv.z, 0xffffff, false, false, false, { map: steamVentTex, emissive: 0x7c2d12, emissiveIntensity: 0.4 }, 'none');
+        const vMesh = addBox(3.4, 0.16, 3.4, sv.x, sv.y + 0.08, sv.z, 0xffffff, false, false, false, { map: steamVentTex, emissive: 0xc2410c, emissiveIntensity: 0.78 }, 'none');
         const plumeMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
         const plumeMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.65, 4.4, 10, 1, true), plumeMat);
         plumeMesh.position.set(sv.x, sv.y + 2.2, sv.z);
@@ -3158,19 +3320,20 @@ window.addEventListener('load', () => {
     }
 
     if (mapId !== 'canyon') {
-      const sMat = new THREE.MeshBasicMaterial({ map: shaftTex, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const shaftCol = mapId === 'cyberlab' ? 0x38bdf8 : (mapId === 'dockyard' ? 0xbae6fd : 0xfef08a);
+      const sMat = new THREE.MeshBasicMaterial({ map: shaftTex, color: shaftCol, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
       [-18, 0, 18].forEach(pz => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 5.2, 9.8, 16, 1, true), sMat); c.position.set(0, 4.9, pz); ultraOnlyGroup.add(c); });
     }
     if (mapId === 'cyberlab') {
-      landmarkAccentLight.color.setHex(0x22d3ee); landmarkAccentLight.position.set(0, 4.2, 0); landmarkAccentLight.userData.baseIntensity = 2.2;
+      landmarkAccentLight.color.setHex(0x22d3ee); landmarkAccentLight.position.set(0, 4.5, 0); landmarkAccentLight.userData.baseIntensity = 2.8;
     } else if (mapId === 'warehouse') {
-      landmarkAccentLight.color.setHex(0xfef08a); landmarkAccentLight.position.set(-8, 6.2, 0); landmarkAccentLight.userData.baseIntensity = 1.65;
+      landmarkAccentLight.color.setHex(0xfef08a); landmarkAccentLight.position.set(-8, 6.2, 0); landmarkAccentLight.userData.baseIntensity = 2.1;
     } else if (mapId === 'dockyard') {
-      landmarkAccentLight.color.setHex(0x38bdf8); landmarkAccentLight.position.set(8, 5.4, 0); landmarkAccentLight.userData.baseIntensity = 1.75;
+      landmarkAccentLight.color.setHex(0x38bdf8); landmarkAccentLight.position.set(8, 5.4, 0); landmarkAccentLight.userData.baseIntensity = 2.1;
     } else {
-      landmarkAccentLight.color.setHex(0x22d3ee); landmarkAccentLight.position.set(0, 3.2, 0); landmarkAccentLight.userData.baseIntensity = 1.45;
+      landmarkAccentLight.color.setHex(0xf97316); landmarkAccentLight.position.set(0, 3.2, 0); landmarkAccentLight.userData.baseIntensity = 1.9;
     }
-    landmarkAccentLight.intensity = settings.quality === 'ultra' ? landmarkAccentLight.userData.baseIntensity : 0;
+    landmarkAccentLight.intensity = settings.quality !== 'balanced' ? landmarkAccentLight.userData.baseIntensity : 0;
     spawnMapGltfProps(mapId);
   }
 
@@ -5727,14 +5890,27 @@ window.addEventListener('load', () => {
   }
 
   function applyGraphicsPreset(p) {
+    if (!['ultra', 'high', 'balanced'].includes(p)) p = 'balanced';
     thermalGuardActive = false; fpsLowStreak = 0;
-    settings.quality = p; saveSettings(); document.getElementById('pillQualVal').textContent = p.toUpperCase(); document.getElementById('settingsQualitySelect').value = p;
-    ultraOnlyGroup.visible = p === 'ultra';
-    if (typeof landmarkAccentLight !== 'undefined') landmarkAccentLight.intensity = p === 'ultra' ? (landmarkAccentLight.userData.baseIntensity || 1.6) : 0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p === 'ultra' ? 1.25 : 1.0));
-    renderer.shadowMap.enabled = p === 'ultra';
-    floodLight.castShadow = p === 'ultra';
+    settings.quality = p; saveSettings();
+    document.getElementById('pillQualVal').textContent = p.toUpperCase();
+    document.getElementById('settingsQualitySelect').value = p;
+    document.querySelectorAll('#pillQualMenu .pill-opt').forEach(el => el.classList.toggle('active', el.dataset.qual === p));
+    const shadowsOn = p === 'ultra' || p === 'high';
+    ultraOnlyGroup.visible = shadowsOn;
+    if (typeof landmarkAccentLight !== 'undefined') landmarkAccentLight.intensity = shadowsOn ? (landmarkAccentLight.userData.baseIntensity || 1.8) : 0;
+    const prCap = p === 'ultra' ? 1.25 : (p === 'high' ? 1.08 : 1.0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, prCap));
+    resizePostTargets();
+    const smSize = p === 'ultra' ? 1024 : 768;
+    if (floodLight.shadow.mapSize.x !== smSize) {
+      floodLight.shadow.mapSize.set(smSize, smSize);
+      if (floodLight.shadow.map) { floodLight.shadow.map.dispose(); floodLight.shadow.map = null; }
+    }
+    renderer.shadowMap.enabled = shadowsOn;
+    floodLight.castShadow = shadowsOn;
   }
+  applyGraphicsPreset(settings.quality);
 
   const mapFolderOverlay = document.getElementById('mapFolderOverlay');
   document.getElementById('lobbyMapFolderBtn').addEventListener('click', () => {
@@ -5998,6 +6174,7 @@ window.addEventListener('load', () => {
   document.getElementById('peekModeSelect').addEventListener('change', e => { settings.peekMode = e.target.value; saveSettings(); });
   document.getElementById('gyroModeSelect').addEventListener('change', e => { settings.gyroMode = e.target.value; saveSettings(); });
   document.getElementById('settingsQualitySelect').addEventListener('change', e => applyGraphicsPreset(e.target.value));
+  const bloomChkEl = document.getElementById('bloomToggleChk'); if (bloomChkEl) bloomChkEl.addEventListener('change', e => { settings.bloom = e.target.checked; saveSettings(); });
   const invYEl = document.getElementById('gyroInvertYChk'); if (invYEl) invYEl.addEventListener('change', e => { settings.gyroInvertY = e.target.checked; saveSettings(); });
   const invXEl = document.getElementById('gyroInvertXChk'); if (invXEl) invXEl.addEventListener('change', e => { settings.gyroInvertX = e.target.checked; saveSettings(); });
   const calGyroEl = document.getElementById('calibrateGyroBtn');
@@ -6450,7 +6627,7 @@ window.addEventListener('load', () => {
   buildArenaMap('warehouse'); updateMapFolderButton(); refreshLobbyLoadoutUI();
 
   const _botOrig = new THREE.Vector3(), _botDir = new THREE.Vector3(), _botEnd = new THREE.Vector3();
-  let prevTime = performance.now(), fpsFrames = 0, fpsAccDt = 0, fpsLowStreak = 0, thermalGuardActive = false;
+  prevTime = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
     const dt = Math.min((now - prevTime) / 1000, 0.05); prevTime = now;
@@ -6473,7 +6650,7 @@ window.addEventListener('load', () => {
       animateCharacterLegs(player.mesh, 0, now / 1000, dt, false);
       animateWeaponPose(player.mesh, false, dt);
       camera.fov = 50; camera.updateProjectionMatrix();
-      camera.position.set(0.32, 1.48, 17.85); camera.lookAt(0.14, 1.15, 14); renderer.render(scene, camera); return;
+      camera.position.set(0.32, 1.48, 17.85); camera.lookAt(0.14, 1.15, 14); renderFrame(); return;
     }
     if (typeof lobbyPodium !== 'undefined') lobbyPodium.visible = false;
     solidCoverGroup.updateMatrixWorld(true);
@@ -7095,11 +7272,12 @@ window.addEventListener('load', () => {
       fpsFrames++; fpsAccDt += dt;
       if (fpsAccDt >= 1.5) {
         const avgFps = fpsFrames / fpsAccDt;
-        if (matchActive && settings.quality === 'ultra' && !thermalGuardActive && avgFps < 26) {
+        if (matchActive && settings.quality !== 'balanced' && !thermalGuardActive && avgFps < 26) {
           fpsLowStreak += 1.5;
           if (fpsLowStreak >= 3.0) {
             thermalGuardActive = true;
             renderer.setPixelRatio(Math.min(1.0, window.devicePixelRatio || 1));
+            resizePostTargets();
             renderer.shadowMap.enabled = false; floodLight.castShadow = false;
             showMechBanner('🌡️ THERMAL GUARD: SMOOTH FPS MODE ACTIVE', '#facc15');
           }
@@ -7109,19 +7287,23 @@ window.addEventListener('load', () => {
         fpsFrames = 0; fpsAccDt = 0;
       }
     }
-    updateRadarAndCompass(); renderer.render(scene, camera);
+    updateRadarAndCompass(); renderFrame();
   }
 
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); resizePostTargets(); });
   window.__TDM_INSPECT = {
     getState: () => ({
       selectedMapId, matchActive, matchRule, hardpointState, matchTimeRemaining, suddenDeathActive, playerPerk, thermalGuardActive,
       colliders, rampZones, jumpPads, destructibles,
       bridgeSwitches, toggleableBridges, conveyorBelts, cargoLift, empCore, explosiveBarrels, weatherMode,
       empActive, empTimer, laserBridges, craneBridges, rollingCarts, ropeBridges, steamVents,
-      player, bots, remotePeers, MAP_SPECS, renderCalls: renderer.info.render.calls, triangles: renderer.info.render.triangles,
+      player, bots, remotePeers, MAP_SPECS, renderCalls: lastSceneRenderCalls || renderer.info.render.calls, triangles: lastSceneTriangles || renderer.info.render.triangles,
       currentNetPingMs, isHosting, wsOpen: Boolean(wsSocket && wsSocket.readyState === WebSocket.OPEN),
-      glbReady, profile, matchStats, pingMarkersCount: pingMarkers.length, WEAPONS
+      glbReady, profile, matchStats, pingMarkersCount: pingMarkers.length, WEAPONS, settings, bloomActive: isBloomActive(),
+      shadowOn: renderer.shadowMap.enabled, floodCastShadow: floodLight.castShadow,
+      hemiIntensity: hemiLight.intensity, floodIntensity: floodLight.intensity,
+      skyVisible: arenaSkyDome.visible, skyBotHex: arenaSkyDome.material.uniforms.botColor.value.getHexString(),
+      fogHex: scene.fog ? scene.fog.color.getHexString() : null, bloomHdr: hasHdrRT
     }),
     actions: {
       triggerBridgeSwitch, damageDestructible, damageRopeBridge, damageEmpCore,
@@ -7129,10 +7311,10 @@ window.addEventListener('load', () => {
       getSurfaceHeightAt, hasLowCeilingAbove, buildArenaMap, fireWeapon, switchGunSlot, selectThrowable,
       setPlayerPerk, applyGyroForFrame, calibrateGyroscope, connectHotspotRelay, disconnectHotspotClient,
       triggerEnemyPing, receiveTeamPingMark, showMatchResults, setScoped, playWeaponSound, playHeadshotPing,
-      playSpatialFootstep, flashCharacterHit, getPostureRecoilFactors, setPeekState,
+      playSpatialFootstep, flashCharacterHit, getPostureRecoilFactors, setPeekState, applyGraphicsPreset, setBloomEnabled: (v) => { settings.bloom = Boolean(v); saveSettings(); const chk = document.getElementById('bloomToggleChk'); if (chk) chk.checked = settings.bloom; },
       renderOverview: (x, y, z, lx, ly, lz) => {
         camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); camera.updateMatrixWorld();
-        renderer.render(scene, camera);
+        renderFrame();
       }
     }
   };
