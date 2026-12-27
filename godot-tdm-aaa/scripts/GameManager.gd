@@ -9,10 +9,17 @@ var red_kills: int = 0
 var match_time: float = MATCH_DURATION
 var match_active: bool = false
 var selected_map: String = "warehouse"
+var team_size: int = 4
+var bots_enabled: bool = true
+var match_rule: String = "tdm"
 
 var arena_root: Node3D = null
 var bots_root: Node3D = null
+var lobby_podium: Node3D = null
+var lobby_char: Node3D = null
 var jump_pads: Array[Dictionary] = []
+var conveyors: Array[Dictionary] = []
+var steam_vents: Array[Dictionary] = []
 var remote_players: Dictionary = {}
 
 @onready var hud = $HUD
@@ -22,8 +29,38 @@ func _ready() -> void:
 	Engine.max_fps = 60
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	_build_lobby_showcase()
 	_build_map(selected_map)
 	hud.show_lobby()
+
+func _build_lobby_showcase() -> void:
+	if lobby_podium:
+		return
+	lobby_podium = Node3D.new()
+	lobby_podium.name = "LobbyShowcase"
+	lobby_podium.position = Vector3(0, 0, 27)
+	add_child(lobby_podium)
+
+	var cyl := MeshInstance3D.new()
+	var cmesh := CylinderMesh.new()
+	cmesh.top_radius = 1.6
+	cmesh.bottom_radius = 1.8
+	cmesh.height = 0.16
+	cyl.mesh = cmesh
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.1, 0.16, 0.28)
+	mat.emission_enabled = true
+	mat.emission = Color(0.15, 0.55, 0.95)
+	mat.emission_energy_multiplier = 0.6
+	cyl.material_override = mat
+	lobby_podium.add_child(cyl)
+
+	var scn := load("res://assets/models/characters/Models/character-medium.glb") as PackedScene
+	if scn:
+		lobby_char = scn.instantiate()
+		lobby_char.scale = Vector3(0.75, 0.75, 0.75)
+		lobby_char.position = Vector3(0, 0.08, 0)
+		lobby_podium.add_child(lobby_char)
 
 func _on_peer_connected(id: int) -> void:
 	hud.set_net_status("Player %d connected!" % id)
@@ -58,14 +95,30 @@ func sync_remote_state(pos: Vector3, rot_y: float) -> void:
 	rp.global_position = pos
 	rp.rotation.y = rot_y
 
+@rpc("any_peer", "reliable")
+func sync_remote_shot(from_pos: Vector3, to_pos: Vector3) -> void:
+	player._spawn_tracer(from_pos, to_pos)
+
+@rpc("authority", "reliable")
+func sync_match_start(map_id: String) -> void:
+	if not match_active:
+		start_match(map_id)
+
 func start_match(map_id: String) -> void:
 	selected_map = map_id
 	blue_kills = 0
 	red_kills = 0
 	match_time = MATCH_DURATION
 	match_active = true
+	if lobby_podium:
+		lobby_podium.visible = false
+	if multiplayer.has_multiplayer_peer() and multiplayer.is_server():
+		sync_match_start.rpc(map_id)
 	_build_map(selected_map)
-	_spawn_bots()
+	if bots_enabled:
+		_spawn_bots()
+	else:
+		_clear_bots()
 	for id in multiplayer.get_peers():
 		_spawn_remote_player(id)
 	player.reset_for_match()
@@ -75,7 +128,20 @@ func start_match(map_id: String) -> void:
 func return_to_lobby() -> void:
 	match_active = false
 	_clear_bots()
+	if lobby_podium:
+		lobby_podium.visible = true
 	hud.show_lobby()
+
+func end_match_early() -> void:
+	if not match_active:
+		return
+	match_active = false
+	var winner := "DRAW"
+	if blue_kills > red_kills:
+		winner = "BLUE VICTORY!"
+	elif red_kills > blue_kills:
+		winner = "RED VICTORY!"
+	hud.show_match_end(winner, blue_kills, red_kills, player.kills, player.deaths, player.damage_dealt)
 
 func host_hotspot_game() -> void:
 	var peer := ENetMultiplayerPeer.new()
@@ -97,31 +163,39 @@ func join_hotspot_game(ip: String) -> void:
 
 func _process(delta: float) -> void:
 	if not match_active:
+		if lobby_char:
+			lobby_char.rotation.y += delta * 0.65
 		return
 	match_time = maxf(0.0, match_time - delta)
 	hud.update_scores(blue_kills, red_kills, match_time)
+	hud.update_radar(player.global_position, player.rotation.y, bots_root)
 
-	# Jump pads check
 	for jp in jump_pads:
 		if player.global_position.distance_to(jp["pos"]) < 1.8:
 			player.velocity.y = jp["vel_y"]
 
-	if match_time <= 0.0 or blue_kills >= TARGET_KILLS or red_kills >= TARGET_KILLS:
-		match_active = false
-		var winner := "DRAW"
-		if blue_kills > red_kills:
-			winner = "BLUE VICTORY!"
-		elif red_kills > blue_kills:
-			winner = "RED VICTORY!"
-		hud.show_match_end(winner, blue_kills, red_kills, player.kills, player.deaths, player.damage_dealt)
+	for cb in conveyors:
+		if absf(player.global_position.x - cb["pos"].x) < 2.5 and absf(player.global_position.z - cb["pos"].z) < 8.0 and player.is_on_floor():
+			player.global_position.z += cb["dir_z"] * 3.8 * delta
 
-func register_kill(killer_team: String) -> void:
+	for sv in steam_vents:
+		sv["timer"] += delta
+		if fmod(sv["timer"], 8.0) > 5.8 and player.global_position.distance_to(sv["pos"]) < 2.4:
+			player.velocity.y = 7.5
+			player.take_damage(8.0 * delta, "ENV")
+
+	if match_time <= 0.0 or blue_kills >= TARGET_KILLS or red_kills >= TARGET_KILLS:
+		end_match_early()
+
+func register_kill(killer_team: String, feed_text: String = "") -> void:
 	if not match_active:
 		return
 	if killer_team == "BLUE":
 		blue_kills += 1
 	else:
 		red_kills += 1
+	if feed_text != "":
+		hud.add_kill_feed(feed_text)
 	hud.update_scores(blue_kills, red_kills, match_time)
 
 func _make_grid_texture(base_col: Color, line_col: Color, size_px: int = 128) -> ImageTexture:
@@ -153,6 +227,8 @@ func _build_map(map_id: String) -> void:
 	if arena_root:
 		arena_root.queue_free()
 	jump_pads.clear()
+	conveyors.clear()
+	steam_vents.clear()
 	arena_root = Node3D.new()
 	arena_root.name = "Arena"
 	add_child(arena_root)
@@ -197,14 +273,12 @@ func _build_map(map_id: String) -> void:
 	accent_red.emission = Color(0.95, 0.22, 0.22)
 	accent_red.emission_energy_multiplier = 0.8
 
-	# Floor & Perimeter
 	_add_box(arena_root, Vector3(0, -0.5, 0), Vector3(48, 1, 68), floor_mat)
 	_add_box(arena_root, Vector3(0, 3, -34.5), Vector3(50, 7, 1), cover_mat)
 	_add_box(arena_root, Vector3(0, 3, 34.5), Vector3(50, 7, 1), cover_mat)
 	_add_box(arena_root, Vector3(-24.5, 3, 0), Vector3(1, 7, 68), cover_mat)
 	_add_box(arena_root, Vector3(24.5, 3, 0), Vector3(1, 7, 68), cover_mat)
 
-	# Spawns
 	_add_box(arena_root, Vector3(0, 1.1, 22), Vector3(8, 2.2, 1.5), accent_blue)
 	_add_box(arena_root, Vector3(0, 1.1, -22), Vector3(8, 2.2, 1.5), accent_red)
 
@@ -213,6 +287,8 @@ func _build_map(map_id: String) -> void:
 		_add_box(arena_root, Vector3(0, 1.25, 0), Vector3(5, 2.5, 5), cover_mat)
 		_add_box(arena_root, Vector3(12, 1.0, 6), Vector3(4, 2.0, 6), cover_mat)
 		_add_box(arena_root, Vector3(12, 1.0, -6), Vector3(4, 2.0, 6), cover_mat)
+		conveyors.append({"pos": Vector3(-8, 0, 0), "dir_z": -1.0})
+		conveyors.append({"pos": Vector3(8, 0, 0), "dir_z": 1.0})
 		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(-11, 0, 14), Vector3(2.2, 2.2, 2.2), 0.3)
 		_add_glb_prop(arena_root, "res://assets/models/weapons/crate-wide.glb", Vector3(6, 0, -14), Vector3(2.0, 2.0, 2.0), 0.0)
 	elif map_id == "cyberlab":
@@ -226,12 +302,15 @@ func _build_map(map_id: String) -> void:
 		_add_box(arena_root, Vector3(-13, 1.4, 8), Vector3(6, 2.8, 10), cover_mat)
 		_add_box(arena_root, Vector3(-13, 1.4, -8), Vector3(6, 2.8, 10), cover_mat)
 		_add_box(arena_root, Vector3(13, 1.1, 0), Vector3(5, 2.2, 20), cover_mat)
+		_add_jump_pad(Vector3(13, 0.1, 14), 10.5)
 		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(5, 0, 10), Vector3(2.2, 2.2, 2.2), 0.5)
 		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(-5, 0, -10), Vector3(2.2, 2.2, 2.2), -0.5)
-	else: # canyon
+	else:
 		_add_box(arena_root, Vector3(-10, 1.5, 6), Vector3(8, 3.0, 4), cover_mat)
 		_add_box(arena_root, Vector3(10, 1.5, -6), Vector3(8, 3.0, 4), cover_mat)
 		_add_box(arena_root, Vector3(0, 1.2, 0), Vector3(6, 2.4, 3), cover_mat)
+		steam_vents.append({"pos": Vector3(-5, 0, 0), "timer": 0.0})
+		steam_vents.append({"pos": Vector3(5, 0, 0), "timer": 3.0})
 		_add_glb_prop(arena_root, "res://assets/models/props/cactus_tall.glb", Vector3(-16, 0, -14), Vector3(2.5, 2.5, 2.5), 0.0)
 		_add_glb_prop(arena_root, "res://assets/models/props/rock_largeA.glb", Vector3(16, 0, 14), Vector3(2.5, 2.5, 2.5), 0.4)
 
@@ -290,14 +369,14 @@ func _spawn_bots() -> void:
 	bots_root.name = "Bots"
 	add_child(bots_root)
 	var bot_script := load("res://scripts/BotAI.gd")
-	for i in range(3):
+	for i in range(maxi(0, team_size - 1)):
 		var b_blue := CharacterBody3D.new()
 		b_blue.set_script(bot_script)
 		b_blue.set("team", "BLUE")
 		b_blue.position = Vector3(-6 + i * 6, 1.0, 26)
 		bots_root.add_child(b_blue)
 
-	for i in range(4):
+	for i in range(team_size):
 		var b_red := CharacterBody3D.new()
 		b_red.set_script(bot_script)
 		b_red.set("team", "RED")

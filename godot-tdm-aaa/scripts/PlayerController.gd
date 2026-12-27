@@ -17,6 +17,17 @@ var kills: int = 0
 var deaths: int = 0
 var damage_dealt: float = 0.0
 var frags: int = 2
+var smokes: int = 1
+var medkits: int = 2
+var spawn_shield_timer: float = 3.5
+
+var hip_sens: float = 1.0
+var ads_sens: float = 1.0
+var gyro_enabled: bool = false
+var peek_dir: int = 0
+var peek_smooth: float = 0.0
+var free_look_active: bool = false
+var free_look_yaw: float = 0.0
 
 var move_input: Vector2 = Vector2.ZERO
 var yaw: float = 0.0
@@ -66,9 +77,15 @@ func reset_for_match() -> void:
 	deaths = 0
 	damage_dealt = 0.0
 	frags = 2
+	smokes = 1
+	medkits = 2
+	spawn_shield_timer = 3.5
 	is_crouching = false
 	is_scoped = false
 	is_firing = false
+	peek_dir = 0
+	free_look_active = false
+	free_look_yaw = 0.0
 	yaw = 0.0
 	pitch = 0.0
 	rotation.y = 0.0
@@ -82,7 +99,10 @@ func reset_for_match() -> void:
 	hud.update_hp(hp, MAX_HP)
 	hud.update_weapon(weapons[active_slot])
 	hud.update_frag(frags)
+	hud.update_heal(medkits)
+	hud.update_kd(kills, deaths)
 	hud.set_scope_overlay(false)
+	hud.set_loadout_btn_visible(true)
 
 func _equip_weapon_model() -> void:
 	if weapon_model:
@@ -105,7 +125,16 @@ func _play_sfx(player_node: AudioStreamPlayer, path: String, vol_db: float = -4.
 
 func _physics_process(delta: float) -> void:
 	if not get_parent().match_active:
+		cam.position = Vector3(0, 0, 3.6)
+		head.position.y = 1.35
 		return
+	cam.position = Vector3.ZERO
+
+	if spawn_shield_timer > 0.0:
+		spawn_shield_timer = maxf(0.0, spawn_shield_timer - delta)
+		if spawn_shield_timer <= 0.0:
+			hud.set_loadout_btn_visible(false)
+
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
@@ -114,6 +143,14 @@ func _physics_process(delta: float) -> void:
 
 	if muzzle_light.light_energy > 0.0:
 		muzzle_light.light_energy = maxf(0.0, muzzle_light.light_energy - delta * 24.0)
+
+	if gyro_enabled:
+		var g := Input.get_gyroscope()
+		var g_sens := (0.015 if is_scoped else 0.025) * ads_sens
+		yaw += g.y * g_sens
+		pitch = clampf(pitch + g.x * g_sens, -1.2, 1.2)
+		rotation.y = yaw
+		head.rotation.x = pitch
 
 	var kb_dir := Vector2(
 		Input.get_action_strength("ui_right") - Input.get_action_strength("ui_left"),
@@ -132,8 +169,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z = dir.z * spd
 	move_and_slide()
 
+	peek_smooth = lerpf(peek_smooth, float(peek_dir), delta * 12.0)
+	head.position.x = peek_smooth * 0.42
+	head.rotation.z = -peek_smooth * 0.14
 	var target_head_y := 0.95 if is_crouching else 1.62
 	head.position.y = lerpf(head.position.y, target_head_y, delta * 14.0)
+
+	if not free_look_active:
+		free_look_yaw = lerpf(free_look_yaw, 0.0, delta * 14.0)
+	head.rotation.y = free_look_yaw
 
 	var target_fov := (24.0 if weapons[active_slot]["name"] == "KAR98" else 42.0) if is_scoped else 68.0
 	cam.fov = lerpf(cam.fov, target_fov, delta * 14.0)
@@ -157,17 +201,18 @@ func _physics_process(delta: float) -> void:
 	if is_firing and fire_cooldown <= 0.0:
 		_shoot()
 
-	# Out-of-combat HP regeneration
 	if hp > 0.0 and hp < MAX_HP and (Time.get_ticks_msec() / 1000.0 - last_dmg_time) > 4.0:
 		hp = minf(MAX_HP, hp + 12.0 * delta)
 		hud.update_hp(hp, MAX_HP)
 
-	# ENet Hotspot state sync
 	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
 		get_parent().sync_remote_state.rpc(global_position, rotation.y)
 
 func add_look_delta(dx: float, dy: float) -> void:
-	var sens := 0.0020 if is_scoped else 0.0042
+	if free_look_active:
+		free_look_yaw = clampf(free_look_yaw - dx * 0.0045 * hip_sens, -2.2, 2.2)
+		return
+	var sens := (0.0020 * ads_sens) if is_scoped else (0.0042 * hip_sens)
 	yaw -= dx * sens
 	pitch = clampf(pitch - dy * sens, -1.2, 1.2)
 	rotation.y = yaw
@@ -183,6 +228,18 @@ func trigger_jump() -> void:
 func toggle_scope() -> void:
 	is_scoped = not is_scoped
 	hud.set_scope_overlay(is_scoped)
+
+func toggle_peek(dir_val: int) -> void:
+	peek_dir = 0 if peek_dir == dir_val else dir_val
+
+func use_medkit() -> void:
+	if medkits <= 0 or hp >= MAX_HP:
+		return
+	medkits -= 1
+	hp = MAX_HP
+	hud.update_hp(hp, MAX_HP)
+	hud.update_heal(medkits)
+	_play_sfx(sfx_ui, "res://assets/sfx/confirmation_001.ogg", -4.0)
 
 func cycle_weapon() -> void:
 	active_slot = (active_slot + 1) % weapons.size()
@@ -214,6 +271,7 @@ func throw_frag() -> void:
 	hud.update_frag(frags)
 	_play_sfx(sfx_ui, "res://assets/sfx/explosionCrunch_000.ogg", -4.0)
 	var exp_pos := global_position + (-transform.basis.z) * 10.0
+	_spawn_impact_spark(exp_pos, true)
 	var bots_node := get_parent().get_node_or_null("Bots")
 	if bots_node:
 		for b in bots_node.get_children():
@@ -222,7 +280,8 @@ func throw_frag() -> void:
 				damage_dealt += 95.0
 				if died:
 					kills += 1
-				hud.flash_hitmarker()
+					hud.update_kd(kills, deaths)
+				hud.flash_hitmarker(false)
 
 func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
 	var mesh_inst := MeshInstance3D.new()
@@ -246,6 +305,9 @@ func _shoot() -> void:
 	if w["mag"] <= 0:
 		reload_weapon()
 		return
+	if spawn_shield_timer > 0.0:
+		spawn_shield_timer = 0.0
+		hud.set_loadout_btn_visible(false)
 	w["mag"] -= 1
 	fire_cooldown = w["rate"]
 	muzzle_light.light_energy = 3.2
@@ -267,14 +329,19 @@ func _shoot() -> void:
 		var hit_enemy := false
 		if collider and collider.has_method("take_damage"):
 			hit_enemy = true
-			var died: bool = collider.take_damage(w["dmg"], team)
-			damage_dealt += w["dmg"]
+			var is_head := end_p.y > collider.global_position.y + 1.38
+			var dmg: float = w["dmg"] * (1.6 if is_head else 1.0)
+			var died: bool = collider.take_damage(dmg, team)
+			damage_dealt += dmg
 			if died:
 				kills += 1
+				hud.update_kd(kills, deaths)
 			_play_sfx(sfx_ui, "res://assets/sfx/tick_001.ogg", -2.0)
-			hud.flash_hitmarker()
+			hud.flash_hitmarker(is_head)
 		_spawn_impact_spark(end_p, hit_enemy)
 	_spawn_tracer(start_p, end_p)
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
+		get_parent().sync_remote_shot.rpc(start_p, end_p)
 
 func _spawn_impact_spark(pos: Vector3, is_enemy: bool) -> void:
 	var m := MeshInstance3D.new()
@@ -293,16 +360,19 @@ func _spawn_impact_spark(pos: Vector3, is_enemy: bool) -> void:
 	get_tree().create_timer(0.08).timeout.connect(m.queue_free)
 
 func take_damage(amount: float, attacker_team: String) -> bool:
-	if attacker_team == team:
+	if attacker_team == team or spawn_shield_timer > 0.0:
 		return false
 	last_dmg_time = Time.get_ticks_msec() / 1000.0
 	hp -= amount
 	hud.update_hp(hp, MAX_HP)
 	if hp <= 0.0:
 		deaths += 1
+		hud.update_kd(kills, deaths)
 		hp = MAX_HP
+		spawn_shield_timer = 3.5
+		hud.set_loadout_btn_visible(true)
 		position = Vector3(randf_range(-8.0, 8.0), 1.0, 27.0)
 		hud.update_hp(hp, MAX_HP)
-		get_parent().register_kill(attacker_team)
+		get_parent().register_kill(attacker_team, "%s ELIMINATED YOU" % attacker_team)
 		return true
 	return false
