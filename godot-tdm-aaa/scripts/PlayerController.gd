@@ -32,6 +32,7 @@ var fire_cooldown: float = 0.0
 var bob_time: float = 0.0
 var recoil_z: float = 0.0
 var step_timer: float = 0.0
+var last_dmg_time: float = -10.0
 
 var weapon_holder: Node3D
 var weapon_model: Node3D
@@ -156,6 +157,15 @@ func _physics_process(delta: float) -> void:
 	if is_firing and fire_cooldown <= 0.0:
 		_shoot()
 
+	# Out-of-combat HP regeneration
+	if hp > 0.0 and hp < MAX_HP and (Time.get_ticks_msec() / 1000.0 - last_dmg_time) > 4.0:
+		hp = minf(MAX_HP, hp + 12.0 * delta)
+		hud.update_hp(hp, MAX_HP)
+
+	# ENet Hotspot state sync
+	if multiplayer.has_multiplayer_peer() and multiplayer.get_peers().size() > 0:
+		get_parent().sync_remote_state.rpc(global_position, rotation.y)
+
 func add_look_delta(dx: float, dy: float) -> void:
 	var sens := 0.0020 if is_scoped else 0.0042
 	yaw -= dx * sens
@@ -254,18 +264,38 @@ func _shoot() -> void:
 	if ray.is_colliding():
 		end_p = ray.get_collision_point()
 		var collider := ray.get_collider()
+		var hit_enemy := false
 		if collider and collider.has_method("take_damage"):
+			hit_enemy = true
 			var died: bool = collider.take_damage(w["dmg"], team)
 			damage_dealt += w["dmg"]
 			if died:
 				kills += 1
 			_play_sfx(sfx_ui, "res://assets/sfx/tick_001.ogg", -2.0)
 			hud.flash_hitmarker()
+		_spawn_impact_spark(end_p, hit_enemy)
 	_spawn_tracer(start_p, end_p)
+
+func _spawn_impact_spark(pos: Vector3, is_enemy: bool) -> void:
+	var m := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.14 if is_enemy else 0.09
+	sph.height = sph.radius * 2.0
+	m.mesh = sph
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.25, 0.25) if is_enemy else Color(1.0, 0.85, 0.35)
+	mat.emission_enabled = true
+	mat.emission = mat.albedo_color
+	mat.emission_energy_multiplier = 2.5
+	m.material_override = mat
+	get_parent().add_child(m)
+	m.global_position = pos
+	get_tree().create_timer(0.08).timeout.connect(m.queue_free)
 
 func take_damage(amount: float, attacker_team: String) -> bool:
 	if attacker_team == team:
 		return false
+	last_dmg_time = Time.get_ticks_msec() / 1000.0
 	hp -= amount
 	hud.update_hp(hp, MAX_HP)
 	if hp <= 0.0:

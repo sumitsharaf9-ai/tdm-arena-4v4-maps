@@ -13,14 +13,50 @@ var selected_map: String = "warehouse"
 var arena_root: Node3D = null
 var bots_root: Node3D = null
 var jump_pads: Array[Dictionary] = []
+var remote_players: Dictionary = {}
 
 @onready var hud = $HUD
 @onready var player = $Player
 
 func _ready() -> void:
 	Engine.max_fps = 60
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	_build_map(selected_map)
 	hud.show_lobby()
+
+func _on_peer_connected(id: int) -> void:
+	hud.set_net_status("Player %d connected!" % id)
+	if match_active:
+		_spawn_remote_player(id)
+
+func _on_peer_disconnected(id: int) -> void:
+	if remote_players.has(id):
+		remote_players[id].queue_free()
+		remote_players.erase(id)
+
+func _spawn_remote_player(id: int) -> void:
+	if remote_players.has(id):
+		return
+	var rp := Node3D.new()
+	rp.name = "Remote_%d" % id
+	var scn := load("res://assets/models/characters/Models/character-medium.glb") as PackedScene
+	if scn:
+		var m := scn.instantiate()
+		m.scale = Vector3(0.62, 0.62, 0.62)
+		m.rotation.y = PI
+		rp.add_child(m)
+	add_child(rp)
+	remote_players[id] = rp
+
+@rpc("any_peer", "unreliable")
+func sync_remote_state(pos: Vector3, rot_y: float) -> void:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if not remote_players.has(sender_id):
+		_spawn_remote_player(sender_id)
+	var rp: Node3D = remote_players[sender_id]
+	rp.global_position = pos
+	rp.rotation.y = rot_y
 
 func start_match(map_id: String) -> void:
 	selected_map = map_id
@@ -30,6 +66,8 @@ func start_match(map_id: String) -> void:
 	match_active = true
 	_build_map(selected_map)
 	_spawn_bots()
+	for id in multiplayer.get_peers():
+		_spawn_remote_player(id)
 	player.reset_for_match()
 	hud.hide_lobby()
 	hud.update_scores(blue_kills, red_kills, match_time)
