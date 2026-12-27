@@ -4602,8 +4602,12 @@ window.addEventListener('load', () => {
   }
   function removeGroundPickup(item) { scene.remove(item.mesh); const idx = groundPickups.indexOf(item); if (idx !== -1) groundPickups.splice(idx, 1); }
 
+  let lastGunPickupAt = 0;
   function pickupGunDrop() {
-    if (!player.nearbyGunDrop) return; cancelCast();
+    const now = performance.now();
+    if (!player.nearbyGunDrop || now - lastGunPickupAt < 450) return;
+    lastGunPickupAt = now;
+    cancelCast();
     if (player.activeSlot === 2) switchGunSlot(0);
     const drop = player.nearbyGunDrop, slot = getActiveGunState(), oldGun = slot.gun;
     slot.gun = drop.gunType; slot.mag = WEAPONS[drop.gunType].magSize;
@@ -4611,7 +4615,13 @@ window.addEventListener('load', () => {
     slot.auto = WEAPONS[drop.gunType].canAuto;
     slot.scope = getGunScope(drop.gunType);
     if (drop.isAirdropBox) { removeGroundPickup(drop); airdropCrateObj = null; }
-    else { drop.gunType = oldGun; drop.mesh.visible = true; drop.mesh.remove(drop.spinTarget); const rep = createWeaponModel(oldGun); rep.scale.setScalar(1.35); rep.rotation.y = Math.PI / 2; drop.mesh.add(rep); drop.spinTarget = rep; if (drop.ttl !== null) drop.ttl = DROP_DESPAWN_SEC; }
+    else {
+      drop.gunType = oldGun; drop.mesh.visible = true;
+      if (drop.spinTarget && drop.spinTarget.parent) drop.spinTarget.parent.remove(drop.spinTarget);
+      const rep = createWeaponModel(oldGun); rep.scale.setScalar(1.35); rep.rotation.y = Math.PI / 2;
+      drop.mesh.add(rep); drop.spinTarget = rep;
+      if (drop.ttl !== null) drop.ttl = DROP_DESPAWN_SEC;
+    }
     playSfxFile('./sfx/confirmation_001.ogg', 0.24);
     setCharacterWeaponVisual(player.mesh, slot.gun); setScoped(player.isScoped); updateHUD();
   }
