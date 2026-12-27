@@ -1388,6 +1388,9 @@ window.addEventListener('load', () => {
       uniform sampler2D tDiffuse, tBloom; uniform float uStrength; varying vec2 vUv;
       void main() {
         vec3 hdr = texture2D(tDiffuse, vUv).rgb + texture2D(tBloom, vUv).rgb * uStrength;
+        float luma = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
+        hdr = mix(vec3(luma), hdr, 1.14);
+        hdr = max(vec3(0.0), (hdr - 0.012) * 1.05);
         vec2 dc = vUv - 0.5;
         hdr *= 1.0 - dot(dc, dc) * 0.20;
         gl_FragColor = vec4(hdr, 1.0);
@@ -1541,9 +1544,9 @@ window.addEventListener('load', () => {
     new THREE.SphereGeometry(145, 24, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { topColor: { value: new THREE.Color(0x090f1c) }, midColor: { value: new THREE.Color(0x1a2842) }, botColor: { value: new THREE.Color(0x3d5270) } },
+      uniforms: { topColor: { value: new THREE.Color(0x090f1c) }, midColor: { value: new THREE.Color(0x1a2842) }, botColor: { value: new THREE.Color(0x3d5270) }, uTime: shaderUniforms.uTime },
       vertexShader: `varying vec3 vLocalPos; void main() { vLocalPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform vec3 topColor, midColor, botColor; varying vec3 vLocalPos; void main() { float h = normalize(vLocalPos).y; vec3 col = mix(botColor, midColor, smoothstep(-0.08, 0.22, h)); col = mix(col, topColor, smoothstep(0.22, 0.82, h)); gl_FragColor = vec4(col, 1.0); }`
+      fragmentShader: `uniform vec3 topColor, midColor, botColor; uniform float uTime; varying vec3 vLocalPos; void main() { vec3 dir = normalize(vLocalPos); float h = dir.y; vec3 col = mix(botColor, midColor, smoothstep(-0.08, 0.22, h)); col = mix(col, topColor, smoothstep(0.22, 0.82, h)); float az = atan(dir.z, dir.x); float c1 = sin(az * 3.0 + uTime * 0.045 + dir.y * 5.0) * cos(az * 2.0 - uTime * 0.03 + dir.y * 4.0); float cloudMask = smoothstep(0.08, 0.45, h) * (1.0 - smoothstep(0.45, 0.85, h)) * smoothstep(0.15, 0.75, c1); col = mix(col, mix(midColor, botColor, 0.45) * 1.28, cloudMask * 0.22); gl_FragColor = vec4(col, 1.0); }`
     })
   );
   arenaSkyDome.frustumCulled = false;
@@ -3624,7 +3627,7 @@ window.addEventListener('load', () => {
   function triggerMuzzleFlash(cm, wo) {
     cm.userData.muzzleFlashTimer = 0.048; const mod = cm.userData.gunHolder.children[0];
     if (mod && mod.userData.muzzleFlash) { mod.userData.muzzleFlash.visible = true; mod.userData.muzzleFlash.rotation.z = Math.random() * Math.PI * 2; }
-    if (wo) { dynamicMuzzleLight.position.copy(wo); dynamicMuzzleLight.intensity = 5.5; muzzleLightTimer = 0.05; }
+    if (wo) { dynamicMuzzleLight.position.copy(wo); dynamicMuzzleLight.intensity = 7.5; muzzleLightTimer = 0.06; }
   }
   function updateMuzzleFlash(cm, dt) { if (cm.userData.muzzleFlashTimer > 0) { cm.userData.muzzleFlashTimer -= dt; if (cm.userData.muzzleFlashTimer <= 0) { const mod = cm.userData.gunHolder.children[0]; if (mod && mod.userData.muzzleFlash) mod.userData.muzzleFlash.visible = false; } } }
   function updateBotHpBarVisual(bot) {
