@@ -372,7 +372,7 @@
   #compassStrip { width: 230px; height: 20px; overflow: hidden; position: relative; background: rgba(9, 14, 24, 0.45); border-radius: 10px; border-bottom: 1px solid rgba(255,255,255,0.22); }
   #compassTrack { position: absolute; top: 2px; left: 0; white-space: nowrap; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: rgba(255,255,255,0.88); }
   #compassNeedle { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 2px; height: 6px; background: #facc15; }
-  #scoreboard { display: flex; align-items: center; gap: 14px; background: rgba(9, 14, 24, 0.68); border: 1px solid rgba(255,255,255,0.18); padding: 4px 16px; border-radius: 16px; font-weight: 800; font-size: 13px; }
+  #scoreboard { display: flex; align-items: center; gap: 14px; background: rgba(9, 14, 24, 0.72); backdrop-filter: blur(8px); border: 1px solid rgba(56,189,248,0.28); box-shadow: 0 4px 18px rgba(0,0,0,0.45); padding: 4px 16px; border-radius: 16px; font-weight: 800; font-size: 13px; }
   .blue-score { color: #38bdf8; }
   .red-score { color: #f87171; }
   .airdrop-timer-tag { font-size: 10px; color: #facc15; font-weight: 800; }
@@ -398,6 +398,7 @@
   #hitmarker.hm-head { transform: translate(-50%, -50%) rotate(45deg) scale(1.32); }
   #hitmarker.hm-kill { transform: translate(-50%, -50%) rotate(45deg) scale(1.52); }
 
+  #hitKillVignette { position: fixed; inset: 0; z-index: 26; pointer-events: none; opacity: 0; transition: opacity 0.14s ease-out; }
   #flashbangOverlay { position: fixed; inset: 0; z-index: 27; pointer-events: none; opacity: 0; background: radial-gradient(circle at center, #ffffff 25%, #e0f2fe 70%, #bae6fd 100%); transition: opacity 0.08s; }
   #deathNoticeBanner { position: fixed; top: 34%; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); border: 1.5px solid #ef4444; border-radius: 12px; padding: 7px 16px; text-align: center; z-index: 26; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,0.65); }
   #switchHudRow { display: flex; gap: 6px; margin-top: 2px; flex-wrap: wrap; justify-content: center; }
@@ -818,6 +819,7 @@
 
 <!-- ==================== IN-GAME HUD ==================== -->
 <div id="hud" class="hidden">
+  <div id="hitKillVignette"></div>
   <div id="topCenterCluster">
     <div id="compassStrip">
       <div id="compassNeedle"></div>
@@ -4676,12 +4678,28 @@ window.addEventListener('load', () => {
     sparkParticles.push({ mesh: m, vel: new THREE.Vector3(), life: 0 });
   }
   let sparkCursor = 0;
+  let vignetteTimer = null;
+  function flashScreenVignette(kind = 'hit') {
+    const el = document.getElementById('hitKillVignette');
+    if (!el) return;
+    el.style.background = kind === 'kill'
+      ? 'radial-gradient(circle at center, transparent 58%, rgba(250, 204, 21, 0.34) 100%)'
+      : 'radial-gradient(circle at center, transparent 52%, rgba(239, 68, 68, 0.45) 100%)';
+    el.style.opacity = '1';
+    clearTimeout(vignetteTimer);
+    vignetteTimer = setTimeout(() => { el.style.opacity = '0'; }, kind === 'kill' ? 220 : 180);
+  }
   function spawnImpactSparks(pos, color = 0xfef08a, count = 8) {
+    let effColor = color;
+    if (color === 0x93c5fd) {
+      if (selectedMapId === 'canyon') effColor = 0xfbbf24;
+      else if (selectedMapId === 'dockyard') effColor = 0xe0f2fe;
+    }
     const n = settings.quality === 'ultra' ? count : Math.ceil(count * 0.5);
     for (let i = 0; i < n; i++) {
       const s = sparkParticles[sparkCursor];
       sparkCursor = (sparkCursor + 1) % sparkParticles.length;
-      s.mesh.material.color.setHex(color);
+      s.mesh.material.color.setHex(effColor);
       s.mesh.position.copy(pos);
       s.vel.set((Math.random() - 0.5) * 8, 1.6 + Math.random() * 5, (Math.random() - 0.5) * 8);
       s.life = 0.22 + Math.random() * 0.16;
@@ -4999,7 +5017,7 @@ window.addEventListener('load', () => {
     else if (attackerBot) { attackerBot.damage = (attackerBot.damage || 0) + act; bot.attackers.add(attackerBot.id); }
     flashCharacterHit(bot.mesh, isHead, true); updateBotHpBarVisual(bot);
     spawnDamagePopup(bot.pos.clone().add(new THREE.Vector3(0, 2.2, 0)), act, isHead, rawDmg >= MAX_HP || bot.hp <= 0);
-    if (fromPlayer) { matchStats.shotsHit++; if (isHead) playHeadshotPing(); flashHitmarker(bot.hp <= 0 ? 'kill' : (isHead ? 'head' : 'body')); }
+    if (fromPlayer) { matchStats.shotsHit++; if (isHead) playHeadshotPing(); flashHitmarker(bot.hp <= 0 ? 'kill' : (isHead ? 'head' : 'body')); if (bot.hp <= 0) flashScreenVignette('kill'); }
     if (bot.hp <= 0) {
       bot.deaths = (bot.deaths || 0) + 1;
       if (bot.team === 'RED') blueKills++; else redKills++;
@@ -5082,7 +5100,7 @@ window.addEventListener('load', () => {
     arr[3] = end.x; arr[4] = end.y; arr[5] = end.z;
     slot.geo.attributes.position.needsUpdate = true;
     slot.mat.color.setHex(color);
-    slot.life = 0.08;
+    slot.life = 0.11;
     slot.line.visible = true;
   }
 
@@ -5743,9 +5761,12 @@ window.addEventListener('load', () => {
         const bw = Math.max(2, f.w * scale), bd = Math.max(2, f.d * scale);
         if (ang) {
           radarCtx.save(); radarCtx.translate(fx, fy); radarCtx.rotate(-ang);
-          radarCtx.fillRect(-bw / 2, -bd / 2, bw, bd); radarCtx.restore();
+          radarCtx.fillRect(-bw / 2, -bd / 2, bw, bd);
+          if (f.col && f.col.topY >= 3.2) { radarCtx.strokeStyle = 'rgba(255,255,255,0.35)'; radarCtx.lineWidth = 0.8; radarCtx.strokeRect(-bw / 2, -bd / 2, bw, bd); }
+          radarCtx.restore();
         } else {
           radarCtx.fillRect(fx - bw / 2, fy - bd / 2, bw, bd);
+          if (f.col && f.col.topY >= 3.2) { radarCtx.strokeStyle = 'rgba(255,255,255,0.35)'; radarCtx.lineWidth = 0.8; radarCtx.strokeRect(fx - bw / 2, fy - bd / 2, bw, bd); }
         }
       } else {
         radarCtx.beginPath(); radarCtx.arc(fx, fy, Math.max(2.2, f.r * scale), 0, Math.PI * 2); radarCtx.fill();
