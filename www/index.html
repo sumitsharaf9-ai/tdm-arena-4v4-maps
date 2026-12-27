@@ -7,7 +7,7 @@
 <title>TDM Arena 4v4 - Hotspot Multiplayer & Peak Edition</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070b14; font-family: 'Segoe UI', Roboto, sans-serif; color: #fff; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #070b14; font-family: 'Segoe UI', Roboto, sans-serif; color: #fff; }
   #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; image-rendering: crisp-edges; }
   .hidden { display: none !important; }
 
@@ -81,6 +81,7 @@
     top: max(62px, calc(env(safe-area-inset-top) + 52px));
     width: 244px;
     max-height: calc(100vh - 156px);
+    max-height: calc(100dvh - 156px);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
@@ -581,6 +582,7 @@
       </div>
 
       <button id="lobbySettingsBtn" class="pill-trigger" style="border-color:#38bdf8;">⚙️ HUD & SENS</button>
+      <button id="lobbyFullscreenBtn" class="pill-trigger" type="button" style="border-color:#22c55e;">⛶ FULL</button>
     </div>
   </div>
   <!-- Mini Militia-Style Local Hotspot Lobby -->
@@ -914,6 +916,7 @@
     <div class="row"><label>Graphics Quality</label><select id="settingsQualitySelect"><option value="ultra">Ultra (Shadows, Bloom &amp; Max FX)</option><option value="high">High (Shadows &amp; Bloom)</option><option value="balanced">Balanced (Fast FPS)</option></select></div>
     <div class="row"><label>Frame Rate Cap</label><select id="fpsCapSelect"><option value="60">60 FPS (Smooth / Standard)</option><option value="45">45 FPS (Cool / Balanced)</option><option value="30">30 FPS (Max Battery Saver)</option></select></div>
     <div class="row"><label>Bloom Glow (Neon &amp; Flashes)</label><input type="checkbox" id="bloomToggleChk" checked /></div>
+    <div class="row"><label>Display Fullscreen</label><button id="toggleFullscreenBtn" class="btn-sec" type="button" style="padding:5px 10px; font-size:11px; border-color:#22c55e; color:#86efac;">⛶ Enter Fullscreen</button></div>
 
     <div class="row" style="margin-top:14px; flex-wrap:wrap;">
       <button id="openLayoutEditorBtn" class="btn-sec" style="border-color:#f59e0b; color:#facc15;">🎛️ Customize All HUD & Map</button>
@@ -7229,20 +7232,97 @@ window.addEventListener('load', () => {
     broadcastRoomState();
   });
 
-   function enterFullscreenAndLandscape() {
+  let userExitedFullscreen = false;
+  function hasNativeDisplay() {
+    return Boolean(window.AndroidDisplay && typeof window.AndroidDisplay.enterFullscreen === 'function');
+  }
+  function isFullscreenActive() {
+    if (hasNativeDisplay() && typeof window.AndroidDisplay.isFullscreen === 'function') {
+      try { return Boolean(window.AndroidDisplay.isFullscreen()); } catch (e) {}
+    }
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
+  }
+  function updateFullscreenButtonsUI() {
+    const active = isFullscreenActive();
+    const lBtn = document.getElementById('lobbyFullscreenBtn');
+    if (lBtn) {
+      lBtn.textContent = active ? '⛶ EXIT FULL' : '⛶ FULL';
+      lBtn.style.borderColor = active ? '#38bdf8' : '#22c55e';
+    }
+    const sBtn = document.getElementById('toggleFullscreenBtn');
+    if (sBtn) {
+      sBtn.textContent = active ? '⛶ Exit Fullscreen' : '⛶ Enter Fullscreen';
+      sBtn.style.borderColor = active ? '#38bdf8' : '#22c55e';
+      sBtn.style.color = active ? '#bae6fd' : '#86efac';
+    }
+  }
+  function lockLandscapeAnySide() {
     try {
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
-      } else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
-      }
       if (screen.orientation && screen.orientation.lock) {
         screen.orientation.lock('landscape').catch(() => {});
       }
     } catch (e) {}
   }
-  // document.addEventListener('pointerdown', enterFullscreenAndLandscape, { once: true });
+  function enterFullscreenAndLandscape(fromUserGesture = true) {
+    if (fromUserGesture) userExitedFullscreen = false;
+    try {
+      if (hasNativeDisplay()) {
+        window.AndroidDisplay.enterFullscreen();
+      }
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) {
+          el.requestFullscreen({ navigationUI: 'hide' })
+            .then(() => { lockLandscapeAnySide(); updateFullscreenButtonsUI(); })
+            .catch(() => {
+              try {
+                Promise.resolve(el.requestFullscreen())
+                  .then(() => { lockLandscapeAnySide(); updateFullscreenButtonsUI(); })
+                  .catch(() => {});
+              } catch (e2) {}
+            });
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        } else if (el.mozRequestFullScreen) {
+          el.mozRequestFullScreen();
+        } else if (el.msRequestFullscreen) {
+          el.msRequestFullscreen();
+        }
+      }
+      lockLandscapeAnySide();
+      updateFullscreenButtonsUI();
+    } catch (e) {}
+  }
+  function exitFullscreenMode() {
+    userExitedFullscreen = true;
+    try {
+      if (hasNativeDisplay() && typeof window.AndroidDisplay.exitFullscreen === 'function') {
+        window.AndroidDisplay.exitFullscreen();
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.mozCancelFullScreen) {
+        document.mozCancelFullScreen();
+      } else if (document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+      updateFullscreenButtonsUI();
+    } catch (e) {}
+  }
+  function toggleFullscreen() {
+    if (isFullscreenActive()) exitFullscreenMode();
+    else enterFullscreenAndLandscape(true);
+  }
+  const lobbyFsBtn = document.getElementById('lobbyFullscreenBtn');
+  if (lobbyFsBtn) lobbyFsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+  const toggleFsBtn = document.getElementById('toggleFullscreenBtn');
+  if (toggleFsBtn) toggleFsBtn.addEventListener('click', e => { e.stopPropagation(); toggleFullscreen(); });
+  window.addEventListener('touchend', () => {
+    if (matchActive && !userExitedFullscreen && !isFullscreenActive()) enterFullscreenAndLandscape(true);
+  }, { passive: true });
+  updateFullscreenButtonsUI();
 
 
   function launchMatch(fromUser) {
@@ -8450,7 +8530,27 @@ window.addEventListener('load', () => {
     updateRadarAndCompass(); renderFrame();
   }
 
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); resizePostTargets(); });
+  let _vpResizeTimer = null;
+  function handleViewportResize() {
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    resizePostTargets();
+    updateFullscreenButtonsUI();
+  }
+  function scheduleViewportResize() {
+    handleViewportResize();
+    clearTimeout(_vpResizeTimer);
+    _vpResizeTimer = setTimeout(handleViewportResize, 120);
+  }
+  window.addEventListener('resize', handleViewportResize);
+  window.addEventListener('orientationchange', scheduleViewportResize);
+  document.addEventListener('fullscreenchange', scheduleViewportResize);
+  document.addEventListener('webkitfullscreenchange', scheduleViewportResize);
+  if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+    screen.orientation.addEventListener('change', scheduleViewportResize);
+  }
   window.__TDM_INSPECT = {
     getState: () => ({
       selectedMapId, matchActive, matchRule, hardpointState, matchTimeRemaining, suddenDeathActive, playerPerk, thermalGuardActive,
@@ -8463,7 +8563,7 @@ window.addEventListener('load', () => {
       shadowOn: renderer.shadowMap.enabled, shadowAutoUpdate: renderer.shadowMap.autoUpdate, pixelRatio: renderer.getPixelRatio(), floodCastShadow: floodLight.castShadow,
       hemiIntensity: hemiLight.intensity, floodIntensity: floodLight.intensity,
       skyVisible: arenaSkyDome.visible, skyBotHex: arenaSkyDome.material.uniforms.botColor.value.getHexString(),
-      fogHex: scene.fog ? scene.fog.color.getHexString() : null, bloomHdr: hasHdrRT
+      fogHex: scene.fog ? scene.fog.color.getHexString() : null, bloomHdr: hasHdrRT, fullscreenActive: isFullscreenActive()
     }),
     actions: {
       triggerBridgeSwitch, damageDestructible, damageRopeBridge, damageEmpCore,
@@ -8472,6 +8572,7 @@ window.addEventListener('load', () => {
       setPlayerPerk, applyGyroForFrame, calibrateGyroscope, connectHotspotRelay, disconnectHotspotClient,
       triggerEnemyPing, receiveTeamPingMark, showMatchResults, setScoped, playWeaponSound, playHeadshotPing,
       playSpatialFootstep, flashCharacterHit, getPostureRecoilFactors, setPeekState, applyGraphicsPreset, setBloomEnabled: (v) => { settings.bloom = Boolean(v); saveSettings(); const chk = document.getElementById('bloomToggleChk'); if (chk) chk.checked = settings.bloom; },
+      enterFullscreenAndLandscape, exitFullscreenMode, toggleFullscreen, isFullscreenActive, handleViewportResize,
       renderOverview: (x, y, z, lx, ly, lz) => {
         camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); camera.updateMatrixWorld();
         renderer.shadowMap.needsUpdate = true;
