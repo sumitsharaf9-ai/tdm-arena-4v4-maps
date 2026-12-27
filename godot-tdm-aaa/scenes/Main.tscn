@@ -72,6 +72,14 @@ omni_range = 6.0
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("3_hud")
 
+[node name="ScopeOverlay" type="ColorRect" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.08, 0.42)
+
 [node name="TopBar" type="Panel" parent="HUD"]
 anchors_preset = 5
 anchor_left = 0.5
@@ -219,6 +227,138 @@ offset_right = -62.0
 offset_bottom = -16.0
 text = "RELOAD"
 
+[node name="SwitchGunBtn" type="Button" parent="HUD/TouchButtons"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -124.0
+offset_right = -60.0
+offset_bottom = -88.0
+text = "GUN ⇄"
+
+[node name="FireModeBtn" type="Button" parent="HUD/TouchButtons"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -45.0
+offset_top = -124.0
+offset_right = 45.0
+offset_bottom = -88.0
+text = "AUTO"
+
+[node name="FragBtn" type="Button" parent="HUD/TouchButtons"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 60.0
+offset_top = -124.0
+offset_right = 160.0
+offset_bottom = -88.0
+text = "FRAG (2)"
+
+[node name="LobbyPanel" type="Panel" parent="HUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -170.0
+offset_right = 260.0
+offset_bottom = 170.0
+
+[node name="Title" type="Label" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 14.0
+offset_right = 500.0
+offset_bottom = 44.0
+text = "TDM ARENA 4V4 AAA — GODOT 4 MOBILE"
+horizontal_alignment = 1
+
+[node name="MapWarehouse" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 60.0
+offset_right = 134.0
+offset_bottom = 100.0
+text = "Warehouse"
+
+[node name="MapCyberlab" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 144.0
+offset_top = 60.0
+offset_right = 254.0
+offset_bottom = 100.0
+text = "Cyber Lab"
+
+[node name="MapDockyard" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 264.0
+offset_top = 60.0
+offset_right = 374.0
+offset_bottom = 100.0
+text = "Dockyard"
+
+[node name="MapCanyon" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 384.0
+offset_top = 60.0
+offset_right = 494.0
+offset_bottom = 100.0
+text = "Canyon"
+
+[node name="HostBtn" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 126.0
+offset_right = 164.0
+offset_bottom = 164.0
+text = "HOST HOTSPOT"
+
+[node name="IPInput" type="LineEdit" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 126.0
+offset_right = 366.0
+offset_bottom = 164.0
+text = "192.168.43.1"
+
+[node name="JoinBtn" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 378.0
+offset_top = 126.0
+offset_right = 494.0
+offset_bottom = 164.0
+text = "JOIN IP"
+
+[node name="NetStatusLabel" type="Label" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 176.0
+offset_right = 494.0
+offset_bottom = 204.0
+text = "Offline / Solo 4v4 Bots Ready"
+horizontal_alignment = 1
+
+[node name="StartBtn" type="Button" parent="HUD/LobbyPanel"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 232.0
+offset_right = 380.0
+offset_bottom = 294.0
+text = "START MATCH"
+
 [node name="EndPanel" type="Panel" parent="HUD"]
 visible = false
 anchors_preset = 8
@@ -226,19 +366,28 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -80.0
-offset_right = 160.0
-offset_bottom = 80.0
+offset_left = -200.0
+offset_top = -120.0
+offset_right = 200.0
+offset_bottom = 120.0
 
 [node name="EndLabel" type="Label" parent="HUD/EndPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+layout_mode = 0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 380.0
+offset_bottom = 150.0
 text = "VICTORY!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="BackLobbyBtn" type="Button" parent="HUD/EndPanel"]
+layout_mode = 0
+offset_left = 100.0
+offset_top = 170.0
+offset_right = 300.0
+offset_bottom = 215.0
+text = "RETURN TO LOBBY"
 
 [connection signal="button_down" from="HUD/TouchButtons/FireBtn" to="HUD" method="_on_fire_down"]
 [connection signal="button_up" from="HUD/TouchButtons/FireBtn" to="HUD" method="_on_fire_up"]
@@ -246,3 +395,14 @@ vertical_alignment = 1
 [connection signal="pressed" from="HUD/TouchButtons/CrouchBtn" to="HUD" method="_on_crouch_pressed"]
 [connection signal="pressed" from="HUD/TouchButtons/JumpBtn" to="HUD" method="_on_jump_pressed"]
 [connection signal="pressed" from="HUD/TouchButtons/ReloadBtn" to="HUD" method="_on_reload_pressed"]
+[connection signal="pressed" from="HUD/TouchButtons/SwitchGunBtn" to="HUD" method="_on_switch_gun_pressed"]
+[connection signal="pressed" from="HUD/TouchButtons/FireModeBtn" to="HUD" method="_on_fire_mode_pressed"]
+[connection signal="pressed" from="HUD/TouchButtons/FragBtn" to="HUD" method="_on_frag_pressed"]
+[connection signal="pressed" from="HUD/LobbyPanel/MapWarehouse" to="HUD" method="_on_map_warehouse"]
+[connection signal="pressed" from="HUD/LobbyPanel/MapCyberlab" to="HUD" method="_on_map_cyberlab"]
+[connection signal="pressed" from="HUD/LobbyPanel/MapDockyard" to="HUD" method="_on_map_dockyard"]
+[connection signal="pressed" from="HUD/LobbyPanel/MapCanyon" to="HUD" method="_on_map_canyon"]
+[connection signal="pressed" from="HUD/LobbyPanel/HostBtn" to="HUD" method="_on_host_pressed"]
+[connection signal="pressed" from="HUD/LobbyPanel/JoinBtn" to="HUD" method="_on_join_pressed"]
+[connection signal="pressed" from="HUD/LobbyPanel/StartBtn" to="HUD" method="_on_start_match"]
+[connection signal="pressed" from="HUD/EndPanel/BackLobbyBtn" to="HUD" method="_on_back_lobby_pressed"]

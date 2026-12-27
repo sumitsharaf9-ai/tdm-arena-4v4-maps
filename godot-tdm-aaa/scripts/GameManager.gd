@@ -2,26 +2,72 @@ extends Node3D
 
 const TARGET_KILLS := 40
 const MATCH_DURATION := 180.0
+const NET_PORT := 7777
 
 var blue_kills: int = 0
 var red_kills: int = 0
 var match_time: float = MATCH_DURATION
-var match_active: bool = true
+var match_active: bool = false
+var selected_map: String = "warehouse"
+
+var arena_root: Node3D = null
+var bots_root: Node3D = null
+var jump_pads: Array[Dictionary] = []
 
 @onready var hud = $HUD
 @onready var player = $Player
 
 func _ready() -> void:
 	Engine.max_fps = 60
-	_build_arena()
+	_build_map(selected_map)
+	hud.show_lobby()
+
+func start_match(map_id: String) -> void:
+	selected_map = map_id
+	blue_kills = 0
+	red_kills = 0
+	match_time = MATCH_DURATION
+	match_active = true
+	_build_map(selected_map)
 	_spawn_bots()
+	player.reset_for_match()
+	hud.hide_lobby()
 	hud.update_scores(blue_kills, red_kills, match_time)
+
+func return_to_lobby() -> void:
+	match_active = false
+	_clear_bots()
+	hud.show_lobby()
+
+func host_hotspot_game() -> void:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(NET_PORT, 8)
+	if err == OK:
+		multiplayer.multiplayer_peer = peer
+		hud.set_net_status("Hosting on port %d" % NET_PORT)
+	else:
+		hud.set_net_status("Host failed (%d)" % err)
+
+func join_hotspot_game(ip: String) -> void:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(ip, NET_PORT)
+	if err == OK:
+		multiplayer.multiplayer_peer = peer
+		hud.set_net_status("Joining %s:%d..." % [ip, NET_PORT])
+	else:
+		hud.set_net_status("Join failed (%d)" % err)
 
 func _process(delta: float) -> void:
 	if not match_active:
 		return
 	match_time = maxf(0.0, match_time - delta)
 	hud.update_scores(blue_kills, red_kills, match_time)
+
+	# Jump pads check
+	for jp in jump_pads:
+		if player.global_position.distance_to(jp["pos"]) < 1.8:
+			player.velocity.y = jp["vel_y"]
+
 	if match_time <= 0.0 or blue_kills >= TARGET_KILLS or red_kills >= TARGET_KILLS:
 		match_active = false
 		var winner := "DRAW"
@@ -29,7 +75,7 @@ func _process(delta: float) -> void:
 			winner = "BLUE VICTORY!"
 		elif red_kills > blue_kills:
 			winner = "RED VICTORY!"
-		hud.show_match_end(winner, blue_kills, red_kills)
+		hud.show_match_end(winner, blue_kills, red_kills, player.kills, player.deaths, player.damage_dealt)
 
 func register_kill(killer_team: String) -> void:
 	if not match_active:
@@ -65,69 +111,108 @@ func _make_panel_texture(base_col: Color, stripe_col: Color, size_px: int = 128)
 			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
 
-func _build_arena() -> void:
-	var arena := Node3D.new()
-	arena.name = "Arena"
-	add_child(arena)
+func _build_map(map_id: String) -> void:
+	if arena_root:
+		arena_root.queue_free()
+	jump_pads.clear()
+	arena_root = Node3D.new()
+	arena_root.name = "Arena"
+	add_child(arena_root)
 
-	var floor_tex := _make_grid_texture(Color(0.16, 0.21, 0.29), Color(0.26, 0.34, 0.45))
-	var wall_tex := _make_panel_texture(Color(0.22, 0.28, 0.38), Color(0.92, 0.68, 0.12))
+	var floor_col := Color(0.16, 0.21, 0.29)
+	var wall_col := Color(0.22, 0.28, 0.38)
+	var stripe_col := Color(0.92, 0.68, 0.12)
+	if map_id == "cyberlab":
+		floor_col = Color(0.08, 0.12, 0.20)
+		wall_col = Color(0.12, 0.18, 0.30)
+		stripe_col = Color(0.13, 0.82, 0.93)
+	elif map_id == "dockyard":
+		floor_col = Color(0.15, 0.20, 0.24)
+		wall_col = Color(0.24, 0.32, 0.36)
+		stripe_col = Color(0.96, 0.52, 0.14)
+	elif map_id == "canyon":
+		floor_col = Color(0.54, 0.36, 0.20)
+		wall_col = Color(0.62, 0.38, 0.22)
+		stripe_col = Color(0.85, 0.58, 0.24)
 
 	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_texture = floor_tex
+	floor_mat.albedo_texture = _make_grid_texture(floor_col, floor_col.lightened(0.18))
 	floor_mat.uv1_scale = Vector3(22, 32, 1)
-	floor_mat.roughness = 0.62
-	floor_mat.metallic = 0.22
+	floor_mat.roughness = 0.65
+	floor_mat.metallic = 0.18
 
 	var cover_mat := StandardMaterial3D.new()
-	cover_mat.albedo_texture = wall_tex
+	cover_mat.albedo_texture = _make_panel_texture(wall_col, stripe_col)
 	cover_mat.uv1_scale = Vector3(2, 1, 1)
-	cover_mat.roughness = 0.48
-	cover_mat.metallic = 0.3
+	cover_mat.roughness = 0.5
+	cover_mat.metallic = 0.25
 
 	var accent_blue := StandardMaterial3D.new()
 	accent_blue.albedo_color = Color(0.12, 0.45, 0.85)
 	accent_blue.emission_enabled = true
 	accent_blue.emission = Color(0.15, 0.55, 0.95)
-	accent_blue.emission_energy_multiplier = 0.75
+	accent_blue.emission_energy_multiplier = 0.8
 
 	var accent_red := StandardMaterial3D.new()
 	accent_red.albedo_color = Color(0.85, 0.18, 0.18)
 	accent_red.emission_enabled = true
 	accent_red.emission = Color(0.95, 0.22, 0.22)
-	accent_red.emission_energy_multiplier = 0.75
+	accent_red.emission_energy_multiplier = 0.8
 
-	# Main Floor (44 x 64)
-	_add_box(arena, Vector3(0, -0.5, 0), Vector3(44, 1, 64), floor_mat)
-	# Perimeter Walls
-	_add_box(arena, Vector3(0, 3, -32.5), Vector3(46, 7, 1), cover_mat)
-	_add_box(arena, Vector3(0, 3, 32.5), Vector3(46, 7, 1), cover_mat)
-	_add_box(arena, Vector3(-22.5, 3, 0), Vector3(1, 7, 64), cover_mat)
-	_add_box(arena, Vector3(22.5, 3, 0), Vector3(1, 7, 64), cover_mat)
+	# Floor & Perimeter
+	_add_box(arena_root, Vector3(0, -0.5, 0), Vector3(48, 1, 68), floor_mat)
+	_add_box(arena_root, Vector3(0, 3, -34.5), Vector3(50, 7, 1), cover_mat)
+	_add_box(arena_root, Vector3(0, 3, 34.5), Vector3(50, 7, 1), cover_mat)
+	_add_box(arena_root, Vector3(-24.5, 3, 0), Vector3(1, 7, 68), cover_mat)
+	_add_box(arena_root, Vector3(24.5, 3, 0), Vector3(1, 7, 68), cover_mat)
 
-	# Blue & Red Spawn Cover
-	_add_box(arena, Vector3(0, 1.1, 22), Vector3(8, 2.2, 1.5), accent_blue)
-	_add_box(arena, Vector3(-9, 1.1, 18), Vector3(4, 2.2, 2), cover_mat)
-	_add_box(arena, Vector3(9, 1.1, 18), Vector3(4, 2.2, 2), cover_mat)
+	# Spawns
+	_add_box(arena_root, Vector3(0, 1.1, 22), Vector3(8, 2.2, 1.5), accent_blue)
+	_add_box(arena_root, Vector3(0, 1.1, -22), Vector3(8, 2.2, 1.5), accent_red)
 
-	_add_box(arena, Vector3(0, 1.1, -22), Vector3(8, 2.2, 1.5), accent_red)
-	_add_box(arena, Vector3(-9, 1.1, -18), Vector3(4, 2.2, 2), cover_mat)
-	_add_box(arena, Vector3(9, 1.1, -18), Vector3(4, 2.2, 2), cover_mat)
+	if map_id == "warehouse":
+		_add_box(arena_root, Vector3(-16, 1.4, 0), Vector3(6, 2.8, 24), cover_mat)
+		_add_box(arena_root, Vector3(0, 1.25, 0), Vector3(5, 2.5, 5), cover_mat)
+		_add_box(arena_root, Vector3(12, 1.0, 6), Vector3(4, 2.0, 6), cover_mat)
+		_add_box(arena_root, Vector3(12, 1.0, -6), Vector3(4, 2.0, 6), cover_mat)
+		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(-11, 0, 14), Vector3(2.2, 2.2, 2.2), 0.3)
+		_add_glb_prop(arena_root, "res://assets/models/weapons/crate-wide.glb", Vector3(6, 0, -14), Vector3(2.0, 2.0, 2.0), 0.0)
+	elif map_id == "cyberlab":
+		_add_box(arena_root, Vector3(0, 1.5, 0), Vector3(9, 3.0, 9), accent_blue)
+		_add_box(arena_root, Vector3(-13, 1.2, 0), Vector3(4, 2.4, 14), cover_mat)
+		_add_box(arena_root, Vector3(13, 1.2, 0), Vector3(4, 2.4, 14), cover_mat)
+		_add_jump_pad(Vector3(-13, 0.1, 12), 11.5)
+		_add_jump_pad(Vector3(13, 0.1, -12), 11.5)
+		_add_glb_prop(arena_root, "res://assets/models/props/machine_generator.glb", Vector3(0, 3.0, 0), Vector3(1.8, 1.8, 1.8), 0.0)
+	elif map_id == "dockyard":
+		_add_box(arena_root, Vector3(-13, 1.4, 8), Vector3(6, 2.8, 10), cover_mat)
+		_add_box(arena_root, Vector3(-13, 1.4, -8), Vector3(6, 2.8, 10), cover_mat)
+		_add_box(arena_root, Vector3(13, 1.1, 0), Vector3(5, 2.2, 20), cover_mat)
+		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(5, 0, 10), Vector3(2.2, 2.2, 2.2), 0.5)
+		_add_glb_prop(arena_root, "res://assets/models/props/barrels.glb", Vector3(-5, 0, -10), Vector3(2.2, 2.2, 2.2), -0.5)
+	else: # canyon
+		_add_box(arena_root, Vector3(-10, 1.5, 6), Vector3(8, 3.0, 4), cover_mat)
+		_add_box(arena_root, Vector3(10, 1.5, -6), Vector3(8, 3.0, 4), cover_mat)
+		_add_box(arena_root, Vector3(0, 1.2, 0), Vector3(6, 2.4, 3), cover_mat)
+		_add_glb_prop(arena_root, "res://assets/models/props/cactus_tall.glb", Vector3(-16, 0, -14), Vector3(2.5, 2.5, 2.5), 0.0)
+		_add_glb_prop(arena_root, "res://assets/models/props/rock_largeA.glb", Vector3(16, 0, 14), Vector3(2.5, 2.5, 2.5), 0.4)
 
-	# Mid-lane Tactical Cover
-	_add_box(arena, Vector3(0, 1.25, 0), Vector3(5, 2.5, 5), cover_mat)
-	_add_box(arena, Vector3(-11, 1.0, 4), Vector3(3.5, 2.0, 6), cover_mat)
-	_add_box(arena, Vector3(11, 1.0, -4), Vector3(3.5, 2.0, 6), cover_mat)
-	_add_box(arena, Vector3(-6, 0.9, -9), Vector3(4, 1.8, 2.5), cover_mat)
-	_add_box(arena, Vector3(6, 0.9, 9), Vector3(4, 1.8, 2.5), cover_mat)
-
-	# 3D GLB Props around the arena
-	_add_glb_prop(arena, "res://assets/models/props/barrels.glb", Vector3(-14, 0, 12), Vector3(2.2, 2.2, 2.2), 0.3)
-	_add_glb_prop(arena, "res://assets/models/props/barrels.glb", Vector3(14, 0, -12), Vector3(2.2, 2.2, 2.2), -0.4)
-	_add_glb_prop(arena, "res://assets/models/props/machine_generator.glb", Vector3(-15, 0, -6), Vector3(1.8, 1.8, 1.8), 1.57)
-	_add_glb_prop(arena, "res://assets/models/props/machine_generator.glb", Vector3(15, 0, 6), Vector3(1.8, 1.8, 1.8), -1.57)
-	_add_glb_prop(arena, "res://assets/models/weapons/crate-wide.glb", Vector3(-5, 0, 14), Vector3(2.0, 2.0, 2.0), 0.0)
-	_add_glb_prop(arena, "res://assets/models/weapons/crate-wide.glb", Vector3(5, 0, -14), Vector3(2.0, 2.0, 2.0), 0.0)
+func _add_jump_pad(pos: Vector3, vel_y: float) -> void:
+	var m := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.2
+	cyl.bottom_radius = 1.3
+	cyl.height = 0.2
+	m.mesh = cyl
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.1, 0.85, 0.95)
+	mat.emission_enabled = true
+	mat.emission = Color(0.1, 0.85, 0.95)
+	mat.emission_energy_multiplier = 1.5
+	m.material_override = mat
+	m.position = pos
+	arena_root.add_child(m)
+	jump_pads.append({"pos": pos, "vel_y": vel_y})
 
 func _add_glb_prop(parent: Node3D, path: String, pos: Vector3, scl: Vector3, rot_y: float) -> void:
 	var scn := load(path) as PackedScene
@@ -156,18 +241,27 @@ func _add_box(parent: Node3D, pos: Vector3, size: Vector3, mat: Material) -> voi
 	body.add_child(col)
 	parent.add_child(body)
 
+func _clear_bots() -> void:
+	if bots_root:
+		bots_root.queue_free()
+		bots_root = null
+
 func _spawn_bots() -> void:
+	_clear_bots()
+	bots_root = Node3D.new()
+	bots_root.name = "Bots"
+	add_child(bots_root)
 	var bot_script := load("res://scripts/BotAI.gd")
 	for i in range(3):
 		var b_blue := CharacterBody3D.new()
 		b_blue.set_script(bot_script)
 		b_blue.set("team", "BLUE")
 		b_blue.position = Vector3(-6 + i * 6, 1.0, 26)
-		add_child(b_blue)
+		bots_root.add_child(b_blue)
 
 	for i in range(4):
 		var b_red := CharacterBody3D.new()
 		b_red.set_script(bot_script)
 		b_red.set("team", "RED")
 		b_red.position = Vector3(-9 + i * 6, 1.0, -26)
-		add_child(b_red)
+		bots_root.add_child(b_red)

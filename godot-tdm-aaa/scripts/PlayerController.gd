@@ -13,22 +13,31 @@ var is_crouching: bool = false
 var is_scoped: bool = false
 var is_firing: bool = false
 
+var kills: int = 0
+var deaths: int = 0
+var damage_dealt: float = 0.0
+var frags: int = 2
+
 var move_input: Vector2 = Vector2.ZERO
 var yaw: float = 0.0
 var pitch: float = 0.0
 
 var weapons := [
-	{"name": "M416", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 24.0, "rate": 0.095, "auto": true, "glb": "res://assets/models/weapons/blaster-d.glb"},
-	{"name": "AKM", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 34.0, "rate": 0.115, "auto": true, "glb": "res://assets/models/weapons/blaster-f.glb"},
-	{"name": "KAR98", "mag": 5, "max_mag": 5, "reserve": 30, "dmg": 88.0, "rate": 1.15, "auto": false, "glb": "res://assets/models/weapons/blaster-r.glb"}
+	{"name": "M416", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 24.0, "rate": 0.095, "auto": true, "can_auto": true, "glb": "res://assets/models/weapons/blaster-d.glb", "sfx": "res://assets/sfx/rifle.wav"},
+	{"name": "AKM", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 34.0, "rate": 0.115, "auto": true, "can_auto": true, "glb": "res://assets/models/weapons/blaster-f.glb", "sfx": "res://assets/sfx/rifle.wav"},
+	{"name": "KAR98", "mag": 5, "max_mag": 5, "reserve": 30, "dmg": 88.0, "rate": 1.15, "auto": false, "can_auto": false, "glb": "res://assets/models/weapons/blaster-r.glb", "sfx": "res://assets/sfx/shotgun.wav"}
 ]
 var active_slot: int = 0
 var fire_cooldown: float = 0.0
 var bob_time: float = 0.0
 var recoil_z: float = 0.0
+var step_timer: float = 0.0
 
 var weapon_holder: Node3D
 var weapon_model: Node3D
+var sfx_gun: AudioStreamPlayer
+var sfx_ui: AudioStreamPlayer
+var sfx_step: AudioStreamPlayer
 
 @onready var head: Node3D = $Head
 @onready var cam: Camera3D = $Head/Camera3D
@@ -37,13 +46,42 @@ var weapon_model: Node3D
 @onready var hud = get_parent().get_node("HUD")
 
 func _ready() -> void:
-	position = Vector3(0, 1.0, 27)
+	sfx_gun = AudioStreamPlayer.new()
+	sfx_ui = AudioStreamPlayer.new()
+	sfx_step = AudioStreamPlayer.new()
+	add_child(sfx_gun)
+	add_child(sfx_ui)
+	add_child(sfx_step)
+
 	weapon_holder = Node3D.new()
 	weapon_holder.position = Vector3(0.26, -0.22, -0.45)
 	cam.add_child(weapon_holder)
+	reset_for_match()
+
+func reset_for_match() -> void:
+	position = Vector3(0, 1.0, 27)
+	hp = MAX_HP
+	kills = 0
+	deaths = 0
+	damage_dealt = 0.0
+	frags = 2
+	is_crouching = false
+	is_scoped = false
+	is_firing = false
+	yaw = 0.0
+	pitch = 0.0
+	rotation.y = 0.0
+	head.rotation.x = 0.0
+	for w in weapons:
+		w["mag"] = w["max_mag"]
+		w["reserve"] = 120 if w["name"] != "KAR98" else 30
+		w["auto"] = w["can_auto"]
+	active_slot = 0
 	_equip_weapon_model()
 	hud.update_hp(hp, MAX_HP)
 	hud.update_weapon(weapons[active_slot])
+	hud.update_frag(frags)
+	hud.set_scope_overlay(false)
 
 func _equip_weapon_model() -> void:
 	if weapon_model:
@@ -57,7 +95,16 @@ func _equip_weapon_model() -> void:
 		weapon_model.rotation.y = PI
 		weapon_holder.add_child(weapon_model)
 
+func _play_sfx(player_node: AudioStreamPlayer, path: String, vol_db: float = -4.0) -> void:
+	var stream := load(path) as AudioStream
+	if stream:
+		player_node.stream = stream
+		player_node.volume_db = vol_db
+		player_node.play()
+
 func _physics_process(delta: float) -> void:
+	if not get_parent().match_active:
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
@@ -87,13 +134,16 @@ func _physics_process(delta: float) -> void:
 	var target_head_y := 0.95 if is_crouching else 1.62
 	head.position.y = lerpf(head.position.y, target_head_y, delta * 14.0)
 
-	var target_fov := 42.0 if is_scoped else 68.0
+	var target_fov := (24.0 if weapons[active_slot]["name"] == "KAR98" else 42.0) if is_scoped else 68.0
 	cam.fov = lerpf(cam.fov, target_fov, delta * 14.0)
 
-	# Weapon sway, walk bobbing & recoil recovery
 	var move_mag := Vector2(velocity.x, velocity.z).length()
 	if move_mag > 0.4 and is_on_floor():
 		bob_time += delta * (9.5 if not is_crouching else 6.0)
+		step_timer -= delta
+		if step_timer <= 0.0:
+			step_timer = 0.46 if is_crouching else 0.34
+			_play_sfx(sfx_step, "res://assets/sfx/footstep_concrete_000.ogg", -14.0)
 	else:
 		bob_time += delta * 1.8
 	recoil_z = lerpf(recoil_z, 0.0, delta * 16.0)
@@ -101,12 +151,13 @@ func _physics_process(delta: float) -> void:
 	var bob_y := absf(cos(bob_time)) * (0.014 if move_mag > 0.4 else 0.002)
 	var base_pos := Vector3(0.0, -0.16, -0.38) if is_scoped else Vector3(0.26, -0.22, -0.45)
 	weapon_holder.position = weapon_holder.position.lerp(base_pos + Vector3(bob_x, -bob_y, recoil_z), delta * 16.0)
+	weapon_holder.visible = not (is_scoped and weapons[active_slot]["name"] == "KAR98")
 
 	if is_firing and fire_cooldown <= 0.0:
 		_shoot()
 
 func add_look_delta(dx: float, dy: float) -> void:
-	var sens := 0.0022 if is_scoped else 0.0042
+	var sens := 0.0020 if is_scoped else 0.0042
 	yaw -= dx * sens
 	pitch = clampf(pitch - dy * sens, -1.2, 1.2)
 	rotation.y = yaw
@@ -121,12 +172,20 @@ func trigger_jump() -> void:
 
 func toggle_scope() -> void:
 	is_scoped = not is_scoped
+	hud.set_scope_overlay(is_scoped)
 
-func switch_weapon(slot_idx: int) -> void:
-	if slot_idx >= 0 and slot_idx < weapons.size():
-		active_slot = slot_idx
-		_equip_weapon_model()
-		hud.update_weapon(weapons[active_slot])
+func cycle_weapon() -> void:
+	active_slot = (active_slot + 1) % weapons.size()
+	_equip_weapon_model()
+	_play_sfx(sfx_ui, "res://assets/sfx/select_001.ogg", -8.0)
+	hud.update_weapon(weapons[active_slot])
+
+func toggle_fire_mode() -> void:
+	var w: Dictionary = weapons[active_slot]
+	if w["can_auto"]:
+		w["auto"] = not w["auto"]
+	_play_sfx(sfx_ui, "res://assets/sfx/click_001.ogg", -6.0)
+	hud.update_weapon(w)
 
 func reload_weapon() -> void:
 	var w: Dictionary = weapons[active_slot]
@@ -135,7 +194,42 @@ func reload_weapon() -> void:
 		var take: int = mini(needed, w["reserve"])
 		w["mag"] += take
 		w["reserve"] -= take
+		_play_sfx(sfx_ui, "res://assets/sfx/click_001.ogg", -4.0)
 		hud.update_weapon(w)
+
+func throw_frag() -> void:
+	if frags <= 0:
+		return
+	frags -= 1
+	hud.update_frag(frags)
+	_play_sfx(sfx_ui, "res://assets/sfx/explosionCrunch_000.ogg", -4.0)
+	var exp_pos := global_position + (-transform.basis.z) * 10.0
+	var bots_node := get_parent().get_node_or_null("Bots")
+	if bots_node:
+		for b in bots_node.get_children():
+			if b.get("team") != team and b.global_position.distance_to(exp_pos) < 6.5:
+				var died: bool = b.take_damage(95.0, team)
+				damage_dealt += 95.0
+				if died:
+					kills += 1
+				hud.flash_hitmarker()
+
+func _spawn_tracer(from_pos: Vector3, to_pos: Vector3) -> void:
+	var mesh_inst := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	var dist := from_pos.distance_to(to_pos)
+	box.size = Vector3(0.03, 0.03, maxf(0.5, dist))
+	mesh_inst.mesh = box
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.92, 0.45)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.85, 0.25)
+	mat.emission_energy_multiplier = 2.0
+	mesh_inst.material_override = mat
+	get_parent().add_child(mesh_inst)
+	mesh_inst.global_position = (from_pos + to_pos) * 0.5
+	mesh_inst.look_at(to_pos, Vector3.UP)
+	get_tree().create_timer(0.06).timeout.connect(mesh_inst.queue_free)
 
 func _shoot() -> void:
 	var w: Dictionary = weapons[active_slot]
@@ -148,25 +242,37 @@ func _shoot() -> void:
 	recoil_z = 0.08
 	pitch = clampf(pitch + 0.015, -1.2, 1.2)
 	head.rotation.x = pitch
+	_play_sfx(sfx_gun, w["sfx"], -4.0)
 	hud.update_weapon(w)
 
 	if not w["auto"]:
 		is_firing = false
 
 	ray.force_raycast_update()
+	var start_p := muzzle_light.global_position
+	var end_p := start_p + (-cam.global_transform.basis.z) * 70.0
 	if ray.is_colliding():
+		end_p = ray.get_collision_point()
 		var collider := ray.get_collider()
 		if collider and collider.has_method("take_damage"):
-			collider.take_damage(w["dmg"], team)
+			var died: bool = collider.take_damage(w["dmg"], team)
+			damage_dealt += w["dmg"]
+			if died:
+				kills += 1
+			_play_sfx(sfx_ui, "res://assets/sfx/tick_001.ogg", -2.0)
 			hud.flash_hitmarker()
+	_spawn_tracer(start_p, end_p)
 
-func take_damage(amount: float, attacker_team: String) -> void:
+func take_damage(amount: float, attacker_team: String) -> bool:
 	if attacker_team == team:
-		return
+		return false
 	hp -= amount
 	hud.update_hp(hp, MAX_HP)
 	if hp <= 0.0:
+		deaths += 1
 		hp = MAX_HP
 		position = Vector3(randf_range(-8.0, 8.0), 1.0, 27.0)
 		hud.update_hp(hp, MAX_HP)
 		get_parent().register_kill(attacker_team)
+		return true
+	return false

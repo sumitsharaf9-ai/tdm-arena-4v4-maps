@@ -26,16 +26,7 @@ func _ready() -> void:
 		m.scale = Vector3(0.62, 0.62, 0.62)
 		m.rotation.y = PI
 		visual_root.add_child(m)
-	else:
-		var mesh_inst := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.38
-		cap.height = 1.75
-		mesh_inst.mesh = cap
-		mesh_inst.position.y = 0.9
-		visual_root.add_child(mesh_inst)
 
-	# Team indicator ring at feet
 	var ring := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.55
@@ -60,6 +51,9 @@ func _ready() -> void:
 	add_child(col)
 
 func _physics_process(delta: float) -> void:
+	var gm := get_parent().get_parent()
+	if not gm or not gm.get("match_active"):
+		return
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 
@@ -98,7 +92,15 @@ func _physics_process(delta: float) -> void:
 func _find_nearest_enemy() -> Node3D:
 	var best: Node3D = null
 	var best_d := 9999.0
-	for child in get_parent().get_children():
+	var candidates: Array = []
+	var gm := get_parent().get_parent()
+	if gm:
+		var p := gm.get_node_or_null("Player")
+		if p:
+			candidates.append(p)
+		for child in get_parent().get_children():
+			candidates.append(child)
+	for child in candidates:
 		if child == self or not child.has_method("take_damage"):
 			continue
 		if child.get("team") != team:
@@ -108,12 +110,16 @@ func _find_nearest_enemy() -> Node3D:
 				best = child
 	return best
 
-func take_damage(amount: float, attacker_team: String) -> void:
+func take_damage(amount: float, attacker_team: String) -> bool:
 	if attacker_team == team:
-		return
+		return false
 	hp -= amount
 	if hp <= 0.0:
 		hp = 150.0
 		var spawn_z := 26.0 if team == "BLUE" else -26.0
 		global_position = Vector3(randf_range(-10.0, 10.0), 1.0, spawn_z)
-		get_parent().register_kill(attacker_team)
+		var gm := get_parent().get_parent()
+		if gm:
+			gm.register_kill(attacker_team)
+		return true
+	return false
