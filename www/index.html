@@ -828,6 +828,7 @@
     <div id="scoreboard">
       <span class="blue-score">BLUE <span id="blueScore">0</span></span>
       <span id="matchTimerTag" style="font-size:11px;font-weight:900;color:#e2e8f0;padding:1px 6px;border-radius:8px;background:rgba(30,41,59,0.85);">03:00</span>
+      <span id="personalKdTag" style="font-size:10px;font-weight:900;color:#4ade80;padding:1px 6px;border-radius:8px;background:rgba(20,83,45,0.45);border:1px solid rgba(74,222,128,0.45);">K 0 / D 0</span>
       <span class="airdrop-timer-tag" id="airdropStatusTag">📦 DROP 90s</span>
       <span id="hardpointHudTag" class="hidden" style="font-size:10px;font-weight:900;color:#38bdf8;padding:1px 6px;border-radius:8px;background:rgba(14,165,233,0.18);border:1px solid #38bdf8;">ZONE NEUTRAL</span>
       <span class="red-score"><span id="redScore">0</span> RED</span>
@@ -3566,7 +3567,7 @@ window.addEventListener('load', () => {
     const group = new THREE.Group();
     const uniformMat = new THREE.MeshStandardMaterial({ color: teamColor, roughness: 0.54, metalness: 0.16 }), skinMat = new THREE.MeshStandardMaterial({ color: 0xefc08b, roughness: 0.62 });
     const armorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.52 }), trimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.6 });
-    const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 }), visorMat = new THREE.MeshStandardMaterial({ color: visorGlowColor, emissive: visorGlowColor, emissiveIntensity: 0.72, roughness: 0.12, metalness: 0.9 });
+    const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 }), visorMat = new THREE.MeshStandardMaterial({ color: visorGlowColor, emissive: visorGlowColor, emissiveIntensity: 1.85, roughness: 0.12, metalness: 0.9 });
     group.add(createContactShadowDisc(0.62, 0.5));
     const upperBody = new THREE.Group(); group.add(upperBody);
     const fallbackParts = [];
@@ -5740,6 +5741,8 @@ window.addEventListener('load', () => {
   function updateScoreboard() {
     document.getElementById('blueScore').textContent = blueKills;
     document.getElementById('redScore').textContent = redKills;
+    const kdEl = document.getElementById('personalKdTag');
+    if (kdEl) kdEl.textContent = `K ${matchStats.kills} / D ${matchStats.deaths}${matchStats.assists ? ` / A ${matchStats.assists}` : ''}`;
     const targetPts = matchRule === 'hardpoint' ? 120 : TARGET_KILLS;
     if (blueKills >= targetPts || redKills >= targetPts || (suddenDeathActive && blueKills !== redKills)) showMatchResults();
   }
@@ -7219,7 +7222,7 @@ window.addEventListener('load', () => {
           return;
         }
 
-        if (bot.isDead) { bot.mesh.rotation.z = Math.min(Math.PI / 2, bot.mesh.rotation.z + dt * 7.5); bot.deathTimer -= dt; if (bot.deathTimer <= 1.65) bot.mesh.visible = false; if (bot.deathTimer <= 0) respawnBot(bot); return; }
+        if (bot.isDead) { bot.mesh.rotation.z = Math.min(Math.PI / 2, bot.mesh.rotation.z + dt * 7.5); bot.mesh.position.y -= dt * 0.55; bot.deathTimer -= dt; if (bot.deathTimer <= 1.65) bot.mesh.visible = false; if (bot.deathTimer <= 0) respawnBot(bot); return; }
         updateCharacterHitFlash(bot.mesh, dt); updateMuzzleFlash(bot.mesh, dt); animateWeaponPose(bot.mesh, false, dt); updateBotHpBarVisual(bot);
         if (bot.blindTimer > 0) {
           bot.blindTimer = Math.max(0, bot.blindTimer - dt);
@@ -7311,6 +7314,39 @@ window.addEventListener('load', () => {
         fpsFrames = 0; fpsAccDt = 0;
       }
     }
+    if (typeof window._tacticalLaser === 'undefined') {
+      const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]);
+      const lMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+      window._tacticalLaser = new THREE.Line(lGeo, lMat);
+      window._tacticalLaser.frustumCulled = false;
+      window._tacticalLaser.visible = false;
+      scene.add(window._tacticalLaser);
+      window._sniperGlintPool = [];
+      for (let i = 0; i < 4; i++) {
+        const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        gm.visible = false; scene.add(gm); window._sniperGlintPool.push(gm);
+      }
+    }
+    const showLaser = matchActive && player.isScoped && !player.isDead;
+    window._tacticalLaser.visible = showLaser;
+    if (showLaser) {
+      const arr = window._tacticalLaser.geometry.attributes.position.array;
+      const sx = player.pos.x + Math.cos(player.yaw) * 0.18, sy = player.pos.y + (player.isCrouching ? 0.92 : 1.34), sz = player.pos.z - Math.sin(player.yaw) * 0.18;
+      const fx = -Math.sin(player.yaw) * Math.cos(player.pitch), fy = Math.sin(player.pitch), fz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+      arr[0] = sx; arr[1] = sy; arr[2] = sz;
+      arr[3] = sx + fx * 38; arr[4] = sy + fy * 38; arr[5] = sz + fz * 38;
+      window._tacticalLaser.geometry.attributes.position.needsUpdate = true;
+    }
+    let glintIdx = 0;
+    bots.forEach(b => {
+      if (glintIdx < window._sniperGlintPool.length && matchActive && !b.isDead && b.team !== localTeam && (b.gun === 'KAR98' || b.gun === 'AWM' || b.gun === 'MINI14')) {
+        const gm = window._sniperGlintPool[glintIdx++];
+        gm.visible = true;
+        gm.position.set(b.pos.x, b.pos.y + 1.72, b.pos.z);
+        gm.scale.setScalar(0.75 + 0.45 * Math.sin(now * 0.014 + glintIdx));
+      }
+    });
+    while (glintIdx < window._sniperGlintPool.length) window._sniperGlintPool[glintIdx++].visible = false;
     updateRadarAndCompass(); renderFrame();
   }
 
