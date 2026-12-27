@@ -18,12 +18,17 @@ var yaw: float = 0.0
 var pitch: float = 0.0
 
 var weapons := [
-	{"name": "M416", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 24.0, "rate": 0.095, "auto": true},
-	{"name": "AKM", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 34.0, "rate": 0.115, "auto": true},
-	{"name": "KAR98", "mag": 5, "max_mag": 5, "reserve": 30, "dmg": 88.0, "rate": 1.15, "auto": false}
+	{"name": "M416", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 24.0, "rate": 0.095, "auto": true, "glb": "res://assets/models/weapons/blaster-d.glb"},
+	{"name": "AKM", "mag": 30, "max_mag": 30, "reserve": 120, "dmg": 34.0, "rate": 0.115, "auto": true, "glb": "res://assets/models/weapons/blaster-f.glb"},
+	{"name": "KAR98", "mag": 5, "max_mag": 5, "reserve": 30, "dmg": 88.0, "rate": 1.15, "auto": false, "glb": "res://assets/models/weapons/blaster-r.glb"}
 ]
 var active_slot: int = 0
 var fire_cooldown: float = 0.0
+var bob_time: float = 0.0
+var recoil_z: float = 0.0
+
+var weapon_holder: Node3D
+var weapon_model: Node3D
 
 @onready var head: Node3D = $Head
 @onready var cam: Camera3D = $Head/Camera3D
@@ -33,8 +38,24 @@ var fire_cooldown: float = 0.0
 
 func _ready() -> void:
 	position = Vector3(0, 1.0, 27)
+	weapon_holder = Node3D.new()
+	weapon_holder.position = Vector3(0.26, -0.22, -0.45)
+	cam.add_child(weapon_holder)
+	_equip_weapon_model()
 	hud.update_hp(hp, MAX_HP)
 	hud.update_weapon(weapons[active_slot])
+
+func _equip_weapon_model() -> void:
+	if weapon_model:
+		weapon_model.queue_free()
+		weapon_model = null
+	var path: String = weapons[active_slot]["glb"]
+	var scn := load(path) as PackedScene
+	if scn:
+		weapon_model = scn.instantiate()
+		weapon_model.scale = Vector3(0.45, 0.45, 0.45)
+		weapon_model.rotation.y = PI
+		weapon_holder.add_child(weapon_model)
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -69,6 +90,18 @@ func _physics_process(delta: float) -> void:
 	var target_fov := 42.0 if is_scoped else 68.0
 	cam.fov = lerpf(cam.fov, target_fov, delta * 14.0)
 
+	# Weapon sway, walk bobbing & recoil recovery
+	var move_mag := Vector2(velocity.x, velocity.z).length()
+	if move_mag > 0.4 and is_on_floor():
+		bob_time += delta * (9.5 if not is_crouching else 6.0)
+	else:
+		bob_time += delta * 1.8
+	recoil_z = lerpf(recoil_z, 0.0, delta * 16.0)
+	var bob_x := sin(bob_time) * (0.012 if move_mag > 0.4 else 0.002)
+	var bob_y := absf(cos(bob_time)) * (0.014 if move_mag > 0.4 else 0.002)
+	var base_pos := Vector3(0.0, -0.16, -0.38) if is_scoped else Vector3(0.26, -0.22, -0.45)
+	weapon_holder.position = weapon_holder.position.lerp(base_pos + Vector3(bob_x, -bob_y, recoil_z), delta * 16.0)
+
 	if is_firing and fire_cooldown <= 0.0:
 		_shoot()
 
@@ -92,6 +125,7 @@ func toggle_scope() -> void:
 func switch_weapon(slot_idx: int) -> void:
 	if slot_idx >= 0 and slot_idx < weapons.size():
 		active_slot = slot_idx
+		_equip_weapon_model()
 		hud.update_weapon(weapons[active_slot])
 
 func reload_weapon() -> void:
@@ -111,6 +145,7 @@ func _shoot() -> void:
 	w["mag"] -= 1
 	fire_cooldown = w["rate"]
 	muzzle_light.light_energy = 3.2
+	recoil_z = 0.08
 	pitch = clampf(pitch + 0.015, -1.2, 1.2)
 	head.rotation.x = pitch
 	hud.update_weapon(w)

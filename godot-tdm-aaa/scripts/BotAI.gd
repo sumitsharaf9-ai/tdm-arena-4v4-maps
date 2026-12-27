@@ -6,20 +6,50 @@ var speed: float = 4.2
 var strafe_dir: float = 1.0
 var strafe_timer: float = 1.5
 var shoot_timer: float = 0.9
+var anim_t: float = 0.0
+var visual_root: Node3D
 
 func _ready() -> void:
-	var mesh_inst := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.38
-	cap.height = 1.75
-	mesh_inst.mesh = cap
+	visual_root = Node3D.new()
+	add_child(visual_root)
 
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.15, 0.55, 0.95) if team == "BLUE" else Color(0.92, 0.22, 0.22)
-	mat.roughness = 0.45
-	mesh_inst.material_override = mat
-	mesh_inst.position.y = 0.9
-	add_child(mesh_inst)
+	var models := [
+		"res://assets/models/characters/Models/character-medium.glb",
+		"res://assets/models/characters/Models/character-large.glb",
+		"res://assets/models/characters/Models/character-small.glb",
+		"res://assets/models/characters/Models/character-feminine.glb"
+	]
+	var pick: String = models[randi() % models.size()]
+	var scn := load(pick) as PackedScene
+	if scn:
+		var m := scn.instantiate()
+		m.scale = Vector3(0.62, 0.62, 0.62)
+		m.rotation.y = PI
+		visual_root.add_child(m)
+	else:
+		var mesh_inst := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.38
+		cap.height = 1.75
+		mesh_inst.mesh = cap
+		mesh_inst.position.y = 0.9
+		visual_root.add_child(mesh_inst)
+
+	# Team indicator ring at feet
+	var ring := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55
+	cyl.bottom_radius = 0.55
+	cyl.height = 0.04
+	ring.mesh = cyl
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(0.15, 0.55, 0.95) if team == "BLUE" else Color(0.92, 0.22, 0.22)
+	rmat.emission_enabled = true
+	rmat.emission = rmat.albedo_color
+	rmat.emission_energy_multiplier = 1.2
+	ring.material_override = rmat
+	ring.position.y = 0.04
+	add_child(ring)
 
 	var col := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -58,6 +88,12 @@ func _physics_process(delta: float) -> void:
 			if randf() < 0.28 and target.has_method("take_damage"):
 				target.take_damage(12.0, team)
 	move_and_slide()
+
+	if Vector2(velocity.x, velocity.z).length() > 0.4:
+		anim_t += delta * 10.0
+		visual_root.position.y = absf(sin(anim_t)) * 0.08
+	else:
+		visual_root.position.y = lerpf(visual_root.position.y, 0.0, delta * 10.0)
 
 func _find_nearest_enemy() -> Node3D:
 	var best: Node3D = null
