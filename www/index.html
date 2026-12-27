@@ -7107,7 +7107,7 @@ window.addEventListener('load', () => {
         const gs = getActiveGunState(), wSpec = getCurrentWeaponSpec();
         const wMoveMult = gs.gun === 'UMP45' ? 1.12 : (wSpec.isSidearm ? 1.14 : 1.0);
         const adsMult = player.isScoped ? ((gs.scope === 'X4' || gs.scope === 'X6' || gs.gun === 'M249' || gs.gun === 'AWM' || gs.gun === 'KAR98') ? 0.33 : 0.40) : 1.0;
-        const baseSpd = player.isCrouching ? (player.isScoped ? 4.4 : 4.5) : 9.0;
+        const baseSpd = player.isCrouching ? (player.isScoped ? 2.6 : 3.2) : 6.4;
         const spd = baseSpd * adsMult * wMoveMult * Math.min(1, mag);
         player.pos.x += (mx * cY + mz * sY) * spd * dt; player.pos.z += (-mx * sY + mz * cY) * spd * dt;
       }
