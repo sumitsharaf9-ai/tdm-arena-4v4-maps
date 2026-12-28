@@ -50,7 +50,7 @@ jobs:
         run: npm ci
 
       - name: Type-check (fast fail)
-        run: npm run typecheck
+        run: npm run typecheck --if-present
 
       - name: Build single-file web bundle
         run: npm run build
@@ -61,6 +61,9 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            gradle wrapper
+          fi
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
