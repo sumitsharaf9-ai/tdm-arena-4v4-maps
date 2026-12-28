@@ -1,12 +1,12 @@
 {
-  "appId": "com.tdmarena.game",
-  "appName": "TDM Arena 4v4",
-  "webDir": "www",
+  "appId": "com.strikeline.arena",
+  "appName": "Strikeline Arena",
+  "webDir": "dist",
+  "backgroundColor": "#05080f",
   "server": {
-    "androidScheme": "http",
-    "cleartext": true
+    "androidScheme": "https"
   },
   "android": {
-    "allowMixedContent": true
+    "allowMixedContent": false
   }
 }

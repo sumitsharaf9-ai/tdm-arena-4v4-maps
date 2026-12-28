@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Strikeline Arena</string>
+    <string name="title_activity_main">Strikeline Arena</string>
+    <string name="package_name">com.strikeline.arena</string>
+    <string name="custom_url_scheme">com.strikeline.arena</string>
+</resources>
