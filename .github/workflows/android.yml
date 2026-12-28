@@ -62,7 +62,7 @@ jobs:
         working-directory: android
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            gradle wrapper
+            gradle wrapper --gradle-version 8.2.1
           fi
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
