@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output (the Android project contains its own copy of the synced web bundle)
+dist/
+qa-shots/
+
+# Local environment
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/.idea/
+android/app/release/
+*.jks
+*.keystore
+!android/app/debug.keystore
+
+# Temporary files
+.tmp-*
